@@ -123,4 +123,4 @@ Record your letter and number. Leave the message below closed until Wednesday.
 
 </details>
 
-The playable demo ends here. [Return to the game](../../README.md#play-the-three-visits).
+[Open Friday’s chart](04-dev.md)

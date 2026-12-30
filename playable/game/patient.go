@@ -24,6 +24,7 @@ type Patient struct {
 	Arrival, Ticket, Greeting             string
 	Opening, FollowUp                     []Response
 	Intake                                [][2]string
+	SuggestionBasis                       string
 	Suggestions                           [2]Suggestion
 	Impression, ReferenceTitle, Reference string
 	Links                                 [][2]string
@@ -40,9 +41,13 @@ var eliScript []byte
 //go:embed mina.json
 var minaScript []byte
 
+//go:embed dev.json
+var devScript []byte
+
 func Nora() *Patient { return patient(noraScript) }
 func Eli() *Patient  { return patient(eliScript) }
 func Mina() *Patient { return patient(minaScript) }
+func Dev() *Patient  { return patient(devScript) }
 
 // Tests and the browser use identical, embedded case scripts.
 func patient(script []byte) *Patient {

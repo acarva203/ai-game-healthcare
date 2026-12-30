@@ -9,7 +9,7 @@ type Shift struct {
 	previous []*Visit
 }
 
-var appointments = [...]func() *Patient{Nora, Eli, Mina}
+var appointments = [...]func() *Patient{Nora, Eli, Mina, Dev}
 
 func NewShift() *Shift {
 	return &Shift{Visit: New(appointments[0]())}
@@ -39,8 +39,8 @@ func (s *Shift) Apply(e Event) bool {
 	return true
 }
 
-// A completion event is the boundary between appointments. Earlier saves
-// ending after Nora or Eli resume at the next file on the desk.
+// A completion event is the boundary between appointments. Saves from
+// shorter builds resume at the next file on the desk.
 func (s *Shift) Save() ([]byte, error) {
 	events := []Event{}
 	for _, v := range s.Visits() {

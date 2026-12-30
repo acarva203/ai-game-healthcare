@@ -37,7 +37,7 @@ func checkpoint(t *testing.T, s *Shift) *Shift {
 	return copy
 }
 
-func TestMondayRoutes(t *testing.T) {
+func TestShiftRoutes(t *testing.T) {
 	for _, start := range [][]any{{0, "followUp", 0}, {0, "followUp", 1}, {1}, {2}} {
 		for noraDX := range 2 {
 			for noraPlan := range 2 {
@@ -105,7 +105,7 @@ func checkTuesdayRoutes(t *testing.T, monday *Shift) {
 				play(t, s, "file", "preview", "intro", "opening")
 				play(t, s, opener...)
 				p := s.Patient
-				if s.Step != Reply || s.Next() != Diagnosis || s.TranscriptOpen || s.Booking != "" || s.HasNext() {
+				if s.Step != Reply || s.Next() != Diagnosis || s.TranscriptOpen || s.Booking != "" || !s.HasNext() {
 					t.Fatal("incorrect return to Tuesday’s chart")
 				}
 				heard := len(s.Transcript)
@@ -130,12 +130,50 @@ func checkTuesdayRoutes(t *testing.T, monday *Shift) {
 				}
 				play(t, s, "complete")
 				s = checkpoint(t, s)
-				if s.Step != Complete || !reflect.DeepEqual(s.previous, monday.previous) || !slices.Equal(s.Message, want) {
-					t.Fatal("completed shift lost a visit or voicemail")
+				if s.Step != Desk || s.Patient.ID != "dev" || s.HasNext() || len(s.previous) != 3 ||
+					!reflect.DeepEqual(s.previous[:2], monday.previous) || !slices.Equal(s.previous[2].Message, want) {
+					t.Fatal("completed Wednesday save did not retain earlier visits at Dev’s file")
+				}
+				if len(s.Message) != 0 || len(s.Transcript) != 0 || s.TranscriptOpen || s.Expanded != [2]bool{} || len(s.Decisions) != 0 {
+					t.Fatal("Dev inherited evidence or choices from another visit")
+				}
+				checkFridayRoutes(t, s)
+			}
+		}
+	}
+}
+
+// The completed visits are read-only. Branch each possible Wednesday ending
+// into Dev’s twelve routes without replaying the earlier visits to start each one.
+func checkFridayRoutes(t *testing.T, friday *Shift) {
+	t.Helper()
+	p := friday.Patient
+	for opener := range 3 {
+		for diagnosis := range 2 {
+			for plan := range 2 {
+				s := &Shift{Visit: New(p), previous: friday.previous}
+				play(t, s, "file", "preview", "intro", "opening", opener)
+				if s.Step != Reply || s.LastReply != p.Opening[opener].Reply || s.Next() != Diagnosis {
+					t.Fatalf("wrong reply to Dev’s opening %d", opener)
+				}
+				play(t, s, "diagnosis", diagnosis)
+				if s.Step != Plan || s.LastReply != p.Diagnosis[diagnosis].Reply || len(s.Message) != 0 {
+					t.Fatal("Dev must answer the diagnosis before the player chooses a plan")
+				}
+				play(t, s, plan)
+				want := p.Plan[plan]
+				if s.Step != Outcome || s.LastReply != want.Reply || s.Next() != Complete ||
+					len(s.Decisions) != 3 || s.Transcript[len(s.Transcript)-1] != (Line{Text: want.After}) {
+					t.Fatalf("wrong outcome for Dev’s plan %d", plan)
+				}
+				play(t, s, "complete")
+				s = checkpoint(t, s)
+				if s.Step != Complete || !reflect.DeepEqual(s.previous, friday.previous) || len(s.Visits()) != 4 {
+					t.Fatal("finishing Dev’s visit changed an earlier record")
 				}
 				play(t, s, "new")
 				if !reflect.DeepEqual(s, NewShift()) {
-					t.Fatal("restart did not clear all three visits")
+					t.Fatal("restart did not clear all four visits")
 				}
 			}
 		}

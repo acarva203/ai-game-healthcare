@@ -103,7 +103,7 @@
     <dl>
       {{range .Visits}}<div><dt>{{.Patient.Day}}, {{.Patient.Appointment}}</dt><dd>{{.Patient.Name}}</dd></div>{{end}}
     </dl>
-    <p>{{range .Visits}}{{if .Booking}}{{.Patient.Name}}’s ear clinic booking was for {{.Booking}} {{end}}{{end}}You can reread each conversation and {{.Patient.Name}}’s message.</p>
+    <p>{{range .Visits}}{{if .Booking}}{{.Patient.Name}}’s ear clinic booking was for {{.Booking}} {{end}}{{end}}You can reread each conversation{{range .Visits}}{{if .Message}} and {{.Patient.Name}}’s {{.Patient.VoicemailDay}} message{{end}}{{end}}.</p>
     <button type="button" data-action="record" class="next">Read transcripts {{template "arrow"}}</button>
     <button type="button" data-action="restart" class="secondary">Start a new session</button>
   {{end}}
@@ -213,7 +213,7 @@
 
 {{define "suggestions"}}
 <h2>AI-generated summary</h2>
-<p class="basis">Based on the intake form only.{{if .Transcript}} The AI hasn’t heard your conversation.{{end}}</p>
+<p class="basis">{{with .Patient.SuggestionBasis}}{{.}}{{else}}Based on the intake form only.{{end}}{{if .Transcript}} The AI hasn’t heard your conversation.{{end}}</p>
 {{range $i, $part := .Patient.Suggestions}}
   {{$open := index $.Expanded $i}}
   <section class="suggestion">

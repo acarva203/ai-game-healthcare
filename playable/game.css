@@ -193,10 +193,14 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 .portrait.mina { left: 4.25%; top: -13%; width: 72%; }
 .mina .chair { position: absolute; inset: 0; width: 100%; }
 .mina img { position: relative; clip-path: url(#mina-outline); }
+.portrait.dev { left: -6%; top: -25%; width: 122%; }
+.dev img { clip-path: url(#dev-outline); }
 .portrait { display: none; }
-#room[data-patient="nora"] .nora, #room[data-patient="eli"] .eli, #room[data-patient="mina"] .mina { display: block; }
+#room[data-patient="nora"] .nora, #room[data-patient="eli"] .eli,
+#room[data-patient="mina"] .mina, #room[data-patient="dev"] .dev { display: block; }
 #room[data-patient="eli"] .bubble { left: 61%; top: 25%; }
 #room[data-patient="mina"] .bubble { left: 62%; top: 19%; }
+#room[data-patient="dev"] .bubble { left: 64%; top: 20%; }
 .speaking .bubble { opacity: 1; }
 .bubble {
   position: absolute; left: 59%; top: 21%; width: 11%; aspect-ratio: 1.18; opacity: 0;

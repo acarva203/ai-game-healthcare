@@ -42,9 +42,9 @@ func TestStandaloneBundle(t *testing.T) {
 			t.Fatalf("missing recovery or pause control %q", control)
 		}
 	}
-	artwork := []string{"assets/desk.jpg", "assets/exam-room.png", "assets/nora.jpg", "assets/eli.jpg", "assets/mina.jpg"}
+	artwork := []string{"assets/desk.jpg", "assets/exam-room.png", "assets/nora.jpg", "assets/eli.jpg", "assets/mina.jpg", "assets/dev.jpg"}
 	if strings.Count(document, `src="data:image/`) != len(artwork) {
-		t.Fatal("expected the desk, exam room and three stock portraits")
+		t.Fatal("expected the desk, exam room and four stock portraits")
 	}
 	for _, path := range artwork {
 		img, err := os.ReadFile(path)

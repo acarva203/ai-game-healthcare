@@ -150,22 +150,57 @@ func TestClinicianScreens(t *testing.T) {
 		t.Fatal("Mina’s Wednesday message was given on Tuesday")
 	}
 	act("choose", 1)
-	message := show("voicemail", "Wednesday", "New voice message", "Mina", mina.Diagnosis[0].Reply, mina.Plan[1].Reply, "Finish shift")
-	if strings.Contains(message, "Tuesday") || strings.Contains(message, mina.Plan[0].Reply) || strings.Contains(message, mina.Diagnosis[1].Reply) {
+	message := show("voicemail", "Wednesday", "New voice message", "Mina", mina.Diagnosis[0].Reply, mina.Plan[1].Reply, "Next file")
+	if strings.Contains(message, "Finish shift") || strings.Contains(message, "Tuesday") || strings.Contains(message, mina.Plan[0].Reply) || strings.Contains(message, mina.Diagnosis[1].Reply) {
 		t.Fatal("incorrect date or message branch")
 	}
 	show("pause", "Wednesday", "Voice message")
 	act("complete", nil)
-	completed := show("overlay", "Nora", "Eli", "Mina", "Tuesday, 8:15 a.m.", "Read transcripts", "Start a new session")
+	dev := v.Patient
+	show("tray", "Dev", "Friday morning", "9:00 a.m.")
+	act("file", nil)
+	show("overlay", "Dev", "Open chart")
+	act("preview", nil)
+	early = show("chart", "M, 23", "Last examined Monday", "Agreed plan", "Started the moisturiser the same day",
+		dev.SuggestionBasis, dev.Suggestions[0].Body, dev.Suggestions[1].Body, "Invite Dev in", `id="why-0" hidden`, `id="why-1" hidden`)
+	for _, hidden := range []string{dev.Greeting, dev.Arrival, "Transcript", "Mina", "intake form only", `data-action="choose"`} {
+		if strings.Contains(early, hidden) {
+			t.Fatalf("Dev’s preview contains %q", hidden)
+		}
+	}
+	act("why", 0)
+	act("intro", nil)
+	show("dialogue", dev.Arrival, dev.Greeting, "Respond")
+	show("conversation", "View chart", "Show transcript", `aria-expanded="false"`)
+	act("opening", nil)
+	act("preview", nil)
+	show("chart", "Back to Dev", `id="why-0">`, `id="why-1" hidden`)
+	act("opening", nil)
+	show("dialogue", "count-3", dev.Opening[0].Line, dev.Opening[1].Line, dev.Opening[2].Line)
+	act("choose", 2)
+	show("dialogue", dev.Opening[2].Reply, "Return to chart")
+	act("diagnosis", nil)
+	show("chart", "Explain your diagnosis", dev.Diagnosis[0].Line, dev.Diagnosis[1].Line, dev.SuggestionBasis)
+	act("tab", "reference")
+	show("evidence", "NHS guidance on contact dermatitis")
+	act("tab", "transcript")
+	act("choose", 0)
+	show("chart", dev.Diagnosis[0].Reply, "Explain your plan", dev.Plan[0].Line, dev.Plan[1].Line)
+	act("choose", 1)
+	show("dialogue", dev.Plan[1].Reply, dev.Plan[1].After, "Finish shift")
+	act("complete", nil)
+	completed := show("overlay", "Nora", "Eli", "Mina", "Dev", "Tuesday, 8:15 a.m.", "Mina’s Wednesday message", "Read transcripts", "Start a new session")
 	if strings.Contains(completed, `data-action="new"`) {
 		t.Fatal("the visit can only be cleared from the confirmation dialog")
 	}
 	record := show("record", nora.Greeting, nora.Goodbye, eli.Greeting, eli.Diagnosis[1].Line, eli.Plan[1].Reply,
-		mina.Greeting, mina.FollowUp[1].Reply, mina.Diagnosis[0].Line, mina.Plan[1].Line, "Wednesday · Voice message", mina.Diagnosis[0].Reply, mina.Plan[1].Reply)
-	if strings.Count(record, "<details>") != 3 || strings.Contains(record, "<details open") {
+		mina.Greeting, mina.FollowUp[1].Reply, mina.Diagnosis[0].Line, mina.Plan[1].Line, "Wednesday · Voice message", mina.Diagnosis[0].Reply, mina.Plan[1].Reply,
+		dev.Greeting, dev.Opening[2].Reply, dev.Diagnosis[0].Reply, dev.Plan[1].After)
+	if strings.Count(record, "<details>") != 4 || strings.Count(record, "Wednesday · Voice message") != 1 || strings.Contains(record, "<details open") {
 		t.Fatal("expected one collapsed transcript per patient")
 	}
-	for _, hidden := range []string{nora.Plan[0].Reply, eli.Diagnosis[0].Line, eli.Plan[0].Reply, mina.FollowUp[0].Reply, mina.Diagnosis[1].Reply, mina.Plan[0].Reply} {
+	for _, hidden := range []string{nora.Plan[0].Reply, eli.Diagnosis[0].Line, eli.Plan[0].Reply, mina.FollowUp[0].Reply, mina.Diagnosis[1].Reply, mina.Plan[0].Reply,
+		dev.Opening[0].Reply, dev.Opening[1].Reply, dev.Diagnosis[1].Reply, dev.Plan[0].After} {
 		if strings.Contains(record, hidden) {
 			t.Fatalf("completed record leaked %q", hidden)
 		}

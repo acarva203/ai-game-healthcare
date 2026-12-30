@@ -32,7 +32,7 @@ var actionLabels = map[game.Step]string{
 	game.Preview: "Open chart",
 	game.Intro:   "See patient", game.Opening: "Respond", game.FollowUp: "Respond",
 	game.Intake: "Read intake", game.Diagnosis: "View AI suggestions",
-	game.Goodbye: "Continue", game.Complete: "Close visit",
+	game.Goodbye: "Continue", game.Complete: "Finish shift",
 }
 
 func nextLabel(s *game.Shift) string {
@@ -47,13 +47,8 @@ func nextLabel(s *game.Shift) string {
 			return "Return to chart"
 		}
 	}
-	if s.Next() == game.Complete {
-		if s.HasNext() {
-			return "Next file"
-		}
-		if s.Step == game.Voicemail {
-			return "Finish shift"
-		}
+	if s.Next() == game.Complete && s.HasNext() {
+		return "Next file"
 	}
 	return actionLabels[s.Next()]
 }

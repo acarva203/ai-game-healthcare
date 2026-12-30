@@ -13,6 +13,7 @@ func TestScript(t *testing.T) {
 	checkScript(t, Nora(), "01-nora.md")
 	checkScript(t, Eli(), "02-eli.md")
 	checkScript(t, Mina(), "03-mina.md")
+	checkScript(t, Dev(), "04-dev.md")
 }
 
 func checkScript(t *testing.T, p *Patient, filename string) {
