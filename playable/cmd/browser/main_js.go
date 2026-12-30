@@ -102,7 +102,7 @@ func (a *app) activate(button js.Value) {
 	case "tab":
 		e.Value = data.Get("tab").String()
 	}
-	if e.Action == "tab" || (view.Screen(a.shift.Step) == "portal" && !reading) {
+	if (e.Action == "tab" || !reading) && query("#evidence").Truthy() {
 		a.rememberChart()
 	}
 	before := a.shift.Visit
@@ -255,6 +255,12 @@ func sectionTop(el js.Value) float64 {
 
 func (a *app) chart(portal js.Value) {
 	v := a.shift
+	if v.Step == game.Voicemail {
+		portal.Call("setAttribute", "aria-label", "Voice message")
+		portal.Set("innerHTML", view.HTML("voicemail", v))
+		return
+	}
+	portal.Call("setAttribute", "aria-label", "Patient chart")
 	portal.Set("innerHTML", view.HTML("chart", v))
 	query(".left").Set("scrollTop", a.reading.Sources[v.Tab])
 	if v.Step == a.reading.Step || v.Step == game.Plan && a.reading.Step == game.Diagnosis {
@@ -265,7 +271,14 @@ func (a *app) chart(portal js.Value) {
 func (a *app) render(moveFocus bool) {
 	v := a.shift
 	name := view.Screen(v.Step)
-	document.Set("title", "Second Opinion · "+v.Patient.Day+" "+v.Patient.Period)
+	title := v.Patient.Day + " " + v.Patient.Period
+	switch v.Step {
+	case game.Voicemail:
+		title = v.Patient.VoicemailDay + " · Voice message from " + v.Patient.Name
+	case game.Complete:
+		title = "Visits complete"
+	}
+	document.Set("title", "Second Opinion · "+title)
 	// Keep the three illustrated scenes loaded. Clear the controls on the
 	// previous screen so they cannot receive focus or trigger an old action.
 	query("#game").Get("classList").Call("remove", "pointing")
@@ -306,9 +319,11 @@ func (a *app) render(moveFocus bool) {
 	screen.Set("scrollTop", 0)
 	if moveFocus {
 		// Move focus to the group, never to a suggested response.
-		target := screen.Call("querySelector", ".decision, #dialogue, .slip, .folder")
+		target := screen.Call("querySelector", ".decision, #dialogue, .slip, .folder, .voicemail")
 		if v.Step == game.Intake {
 			target = query("#evidence")
+		} else if v.Step == game.Preview {
+			target = query("#note")
 		}
 		if !target.Truthy() {
 			target = screen
@@ -318,7 +333,7 @@ func (a *app) render(moveFocus bool) {
 		}
 		focus(target)
 	}
-	if name == "portal" && query(".jumps").Get("offsetHeight").Int() > 0 {
+	if jumps := query(".jumps"); jumps.Truthy() && jumps.Get("offsetHeight").Int() > 0 {
 		switch v.Step {
 		case game.Diagnosis:
 			jumpTo(query("#note"))

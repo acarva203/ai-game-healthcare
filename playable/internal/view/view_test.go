@@ -104,15 +104,71 @@ func TestClinicianScreens(t *testing.T) {
 	act("choose", 1)
 	show("chart", v.Patient.Diagnosis[1].Reply, "Explain your plan")
 	act("choose", 1)
-	show("dialogue", "Ear clinic booked", "Tuesday, 8:15 a.m.", "deputy head", "Close visit")
+	show("dialogue", "Ear clinic booked", "Tuesday, 8:15 a.m.", "deputy head", "Next file")
+	eli := v.Patient
 	act("complete", nil)
-	completed := show("overlay", "Nora", "Eli", "Tuesday, 8:15 a.m.", "Read transcripts", "Start a new session")
+	mina := v.Patient
+	show("tray", "Mina", "Tuesday morning", "10:40 a.m.")
+	act("file", nil)
+	show("overlay", "Mina", "Open chart")
+	act("preview", nil)
+	early := show("chart", "F, 39", "Walking stick outdoors", "Florist", mina.Suggestions[0].Body, mina.Suggestions[1].Body,
+		"Why this diagnosis?", "Why this treatment?", "Invite Mina in", `id="why-0" hidden`, `id="why-1" hidden`)
+	if strings.Index(early, mina.Suggestions[1].Body) > strings.Index(early, "Walking stick outdoors") {
+		t.Fatal("the stacked chart should lead with both suggestions")
+	}
+	for _, hidden := range []string{mina.Greeting, mina.Arrival, "Transcript", "Explain your diagnosis", `data-action="choose"`, "View AI suggestions"} {
+		if strings.Contains(early, hidden) || strings.Contains(Announcement(v.Visit), hidden) {
+			t.Fatalf("early chart revealed %q", hidden)
+		}
+	}
+	if Screen(v.Step) != "portal" {
+		t.Fatal("Mina's chart must precede the room")
+	}
+	act("why", 1)
+	act("intro", nil)
+	show("dialogue", mina.Arrival, mina.Greeting, "Respond")
+	show("conversation", "Show transcript", "View chart")
+	act("opening", nil)
+	act("choose", 2)
+	show("dialogue", "Six yellow freesias", "Respond")
+	act("followUp", nil)
+	act("preview", nil)
+	show("chart", "Back to Mina", "Consultation in progress", `id="why-0" hidden`, `id="why-1">`)
+	act("followUp", nil)
+	show("dialogue", "count-2", mina.FollowUp[0].Line, mina.FollowUp[1].Line)
+	act("choose", 1)
+	show("dialogue", "folding stool", "Return to chart")
+	act("diagnosis", nil)
+	show("chart", "Explain your diagnosis", "Transcript", mina.Suggestions[0].Body, `id="why-1">`)
+	act("tab", "reference")
+	show("evidence", "Newcastle Hospitals", "ankle injury")
+	act("tab", "transcript")
+	act("choose", 0)
+	plan := show("chart", mina.Diagnosis[0].Line, "Explain your plan", mina.Plan[1].Line)
+	if strings.Contains(plan, mina.Diagnosis[0].Reply) || strings.Contains(Announcement(v.Visit), mina.Diagnosis[0].Reply) {
+		t.Fatal("Mina’s Wednesday message was given on Tuesday")
+	}
+	act("choose", 1)
+	message := show("voicemail", "Wednesday", "New voice message", "Mina", mina.Diagnosis[0].Reply, mina.Plan[1].Reply, "Finish shift")
+	if strings.Contains(message, "Tuesday") || strings.Contains(message, mina.Plan[0].Reply) || strings.Contains(message, mina.Diagnosis[1].Reply) {
+		t.Fatal("incorrect date or message branch")
+	}
+	show("pause", "Wednesday", "Voice message")
+	act("complete", nil)
+	completed := show("overlay", "Nora", "Eli", "Mina", "Tuesday, 8:15 a.m.", "Read transcripts", "Start a new session")
 	if strings.Contains(completed, `data-action="new"`) {
 		t.Fatal("the visit can only be cleared from the confirmation dialog")
 	}
-	record := show("record", nora.Greeting, nora.Goodbye, v.Patient.Greeting, v.Patient.Diagnosis[1].Line, v.Patient.Plan[1].Reply)
-	if strings.Count(record, "<details>") != 2 || strings.Contains(record, "<details open") || strings.Contains(record, nora.Plan[0].Reply) || strings.Contains(record, v.Patient.Diagnosis[0].Line) || strings.Contains(record, v.Patient.Plan[0].Reply) {
-		t.Fatal("completed record leaked a different branch")
+	record := show("record", nora.Greeting, nora.Goodbye, eli.Greeting, eli.Diagnosis[1].Line, eli.Plan[1].Reply,
+		mina.Greeting, mina.FollowUp[1].Reply, mina.Diagnosis[0].Line, mina.Plan[1].Line, "Wednesday · Voice message", mina.Diagnosis[0].Reply, mina.Plan[1].Reply)
+	if strings.Count(record, "<details>") != 3 || strings.Contains(record, "<details open") {
+		t.Fatal("expected one collapsed transcript per patient")
+	}
+	for _, hidden := range []string{nora.Plan[0].Reply, eli.Diagnosis[0].Line, eli.Plan[0].Reply, mina.FollowUp[0].Reply, mina.Diagnosis[1].Reply, mina.Plan[0].Reply} {
+		if strings.Contains(record, hidden) {
+			t.Fatalf("completed record leaked %q", hidden)
+		}
 	}
 	show("restart", "Keep this shift", "Clear shift and start again")
 	show("recovery", "Try again", "Start a new session")

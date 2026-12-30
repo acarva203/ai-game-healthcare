@@ -78,17 +78,64 @@ func TestMondayRoutes(t *testing.T) {
 							if run.Step != Outcome || run.LastReply != run.Patient.Plan[plan].Reply || run.Booking != [2]string{"Tuesday, 3:15 p.m.", "Tuesday, 8:15 a.m."}[plan] || len(run.Decisions) != 3 {
 								t.Fatal("wrong appointment or reaction")
 							}
+							eli := run.Visit
 							play(t, run, "complete")
 							run = checkpoint(t, run)
-							if run.Step != Complete || !reflect.DeepEqual(run.Visits()[0], nora) || len(run.Visits()) != 2 {
-								t.Fatal("lost or changed an earlier patient")
+							if run.Step != Desk || run.Patient.ID != "mina" || len(run.Visits()) != 3 ||
+								!reflect.DeepEqual(run.Visits()[0], nora) || !reflect.DeepEqual(run.Visits()[1], eli) {
+								t.Fatal("completed Monday save did not preserve both visits at Mina’s desk")
 							}
-							play(t, run, "new")
-							if !reflect.DeepEqual(run, NewShift()) {
-								t.Fatal("restart did not clear both records")
-							}
+							checkTuesdayRoutes(t, run)
 						}
 					}
+				}
+			}
+		}
+	}
+}
+
+// Every possible Monday continues through four conversations, two diagnoses
+// and two plans. The message can reveal details the player never heard before.
+func checkTuesdayRoutes(t *testing.T, monday *Shift) {
+	t.Helper()
+	for _, opener := range [][]any{{0}, {1}, {2, "followUp", 0}, {2, "followUp", 1}} {
+		for dx := range 2 {
+			for plan := range 2 {
+				s := checkpoint(t, monday)
+				play(t, s, "file", "preview", "intro", "opening")
+				play(t, s, opener...)
+				p := s.Patient
+				if s.Step != Reply || s.Next() != Diagnosis || s.TranscriptOpen || s.Booking != "" || s.HasNext() {
+					t.Fatal("incorrect return to Tuesday’s chart")
+				}
+				heard := len(s.Transcript)
+				last := s.LastReply
+				play(t, s, "diagnosis", dx)
+				if s.Step != Plan || len(s.Message) != 0 || s.LastReply != last || len(s.Transcript) != heard+1 {
+					t.Fatal("voicemail leaked into the consultation")
+				}
+				play(t, s, plan)
+				want := []string{p.Diagnosis[dx].Reply, p.Plan[plan].Reply}
+				if s.Step != Voicemail || !slices.Equal(s.Message, want) || len(s.Available()) != 0 ||
+					len(s.Transcript) != heard+2 || s.LastReply != last || s.Next() != Complete {
+					t.Fatalf("incorrect Wednesday message for %v, %d, %d", opener, dx, plan)
+				}
+				for _, d := range s.Decisions {
+					if s.Transcript[d.Heard] != (Line{"You", d.Line}) {
+						t.Fatal("recorded evidence does not match the choice")
+					}
+				}
+				if s.Apply(Event{"new", nil, 5}) || s.Apply(Event{"choose", 0, 6}) {
+					t.Fatal("voicemail accepted a decision or early restart")
+				}
+				play(t, s, "complete")
+				s = checkpoint(t, s)
+				if s.Step != Complete || !reflect.DeepEqual(s.previous, monday.previous) || !slices.Equal(s.Message, want) {
+					t.Fatal("completed shift lost a visit or voicemail")
+				}
+				play(t, s, "new")
+				if !reflect.DeepEqual(s, NewShift()) {
+					t.Fatal("restart did not clear all three visits")
 				}
 			}
 		}

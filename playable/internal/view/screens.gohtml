@@ -3,7 +3,7 @@
 {{define "pause"}}
 <header><h2 id="panel-title">Shift paused</h2><button data-action="dismiss">Close</button></header>
 <div class="panel-body">
-  {{template "location" .Patient}}
+  {{template "currentLocation" .}}
   <p class="moment">{{moment .Step}}</p>
   <button data-action="dismiss" class="primary" autofocus>Resume visit</button>
   <fieldset>
@@ -32,10 +32,14 @@
 <div class="panel-body records">
   {{range .Visits}}
     <details>
-      <summary>{{.Patient.Name}} · {{.Patient.Appointment}}</summary>
+      <summary>{{.Patient.Name}} · {{.Patient.Day}}, {{.Patient.Appointment}}</summary>
       <div class="record-lines" tabindex="0" aria-label="{{.Patient.Name}}’s transcript">
         {{template "transcript" .}}
         {{template "booking" .}}
+        {{if .Message}}
+          <h3>{{.Patient.VoicemailDay}} · Voice message</h3>
+          {{template "messageText" .}}
+        {{end}}
       </div>
     </details>
   {{end}}
@@ -62,7 +66,7 @@
 {{end}}
 
 {{define "next"}}
-<button type="button" data-action="{{.Next}}" class="next">{{if and (eq .Next "complete") .HasNext}}Next file{{else}}{{label .Next}}{{end}} {{template "arrow"}}</button>
+<button type="button" data-action="{{.Next}}" class="next">{{nextLabel .}} {{template "arrow"}}</button>
 {{end}}
 
 {{define "tray"}}
@@ -95,11 +99,11 @@
     {{template "next" .}}
     <button class="close secondary" data-action="desk" aria-keyshortcuts="Escape">Put file back</button>
   {{else}}
-    <h1 id="slip-title">{{.Patient.Day}}’s visits complete</h1>
+    <h1 id="slip-title">Visits complete</h1>
     <dl>
-      {{range .Visits}}<div><dt>{{.Patient.Appointment}}</dt><dd>{{.Patient.Name}}</dd></div>{{end}}
+      {{range .Visits}}<div><dt>{{.Patient.Day}}, {{.Patient.Appointment}}</dt><dd>{{.Patient.Name}}</dd></div>{{end}}
     </dl>
-    <p>{{.Patient.Name}}’s ear clinic appointment is booked for {{.Booking}} You can reread both conversations.</p>
+    <p>{{range .Visits}}{{if .Booking}}{{.Patient.Name}}’s ear clinic booking was for {{.Booking}} {{end}}{{end}}You can reread each conversation and {{.Patient.Name}}’s message.</p>
     <button type="button" data-action="record" class="next">Read transcripts {{template "arrow"}}</button>
     <button type="button" data-action="restart" class="secondary">Start a new session</button>
   {{end}}
@@ -121,9 +125,16 @@
 <span class="location"><strong>{{.Name}}</strong> <span>{{.Day}} · {{.Appointment}}</span></span>
 {{end}}
 
+{{define "currentLocation"}}
+{{if eq .Step "voicemail"}}
+<span class="location"><strong>{{.Patient.Name}}</strong> <span>{{.Patient.VoicemailDay}}</span></span>
+{{else}}{{template "location" .Patient}}{{end}}
+{{end}}
+
 {{define "conversation"}}
-<div class="room-heading">
+<div class="room-heading{{if .Patient.ChartFirst}} with-chart{{end}}">
   {{template "location" .Patient}}
+  {{if .CanCheckChart}}<button class="check-chart" data-action="preview">View chart</button>{{end}}
   {{template "toggle" .}}
   {{template "pauseButton"}}
 </div>
@@ -185,7 +196,7 @@
 
 {{define "evidence"}}
   {{if eq .Tab "intake"}}
-    <h2>Patient intake <span>{{.Patient.Admitted}}</span></h2>
+    <h2>Patient intake {{with .Patient.Admitted}}<span>{{.}}</span>{{end}}</h2>
     <dl class="details">
       {{range .Patient.Intake}}
         <div><dt>{{index . 0}}</dt><dd>{{index . 1}}</dd></div>
@@ -202,7 +213,7 @@
 
 {{define "suggestions"}}
 <h2>AI-generated summary</h2>
-<p class="basis">Based on the intake form only. The AI hasn’t heard your conversation.</p>
+<p class="basis">Based on the intake form only.{{if .Transcript}} The AI hasn’t heard your conversation.{{end}}</p>
 {{range $i, $part := .Patient.Suggestions}}
   {{$open := index $.Expanded $i}}
   <section class="suggestion">
@@ -212,31 +223,48 @@
       <span class="ask">Why this {{if $i}}treatment{{else}}diagnosis{{end}}?</span>
       <span class="hide-reason">Hide {{if $i}}treatment{{else}}diagnosis{{end}} reasoning</span>
     </button>
-    <p class="reason" id="why-{{$i}}" {{if not $open}}hidden{{end}}>{{$part.Why}}</p>
+    <p class="reason" id="why-{{$i}}"{{if not $open}} hidden{{end}}>{{$part.Why}}</p>
   </section>
 {{end}}
 {{end}}
 
-{{define "chart"}}
-{{$beforeAI := eq .Step "intake"}}
-<div class="bezel">
-  <header class="chart-header">
+{{define "topline"}}
     <div class="topline">
-      <h1>SecondOpinion MD</h1><span class="week">Week 1 · {{.Patient.Day}}</span>
-      {{template "location" .Patient}}
+      <h1>SecondOpinion MD</h1><span class="week">Week 1 · {{if eq .Step "voicemail"}}{{.Patient.VoicemailDay}}{{else}}{{.Patient.Day}}{{end}}</span>
+      {{template "currentLocation" .}}
       <span class="account">Clinician <b>C</b></span>
       {{template "pauseButton"}}
     </div>
+{{end}}
+
+{{define "chartNote"}}
+<section id="note" class="right" tabindex="0" aria-label="{{if eq .Step "intake"}}Consultation notes{{else}}AI suggestions{{end}}">
+  {{if eq .Step "intake"}}{{template "intakeNotes" .}}{{else}}{{template "suggestions" .}}{{end}}
+</section>
+{{end}}
+
+{{define "chart"}}
+{{$beforeAI := eq .Step "intake"}}
+{{$preview := eq .Step "preview"}}
+<div class="bezel{{if $preview}} preview{{end}}">
+  <header class="chart-header">
+    {{template "topline" .}}
     <nav class="jumps" aria-label="Jump to section">
-      <button data-action="jump" aria-controls="sources">Evidence</button>
-      <button data-action="jump" aria-controls="note">{{if $beforeAI}}Notes{{else}}AI note{{end}}</button>
-      <button data-action="jump" aria-controls="decision">{{if $beforeAI}}Your impression{{else}}Your response{{end}}</button>
+      {{if $preview}}
+        <button data-action="jump" aria-controls="note">AI note</button>
+        <button data-action="jump" aria-controls="evidence">Evidence</button>
+        <button data-action="jump" aria-controls="decision">Consultation</button>
+      {{else}}
+        <button data-action="jump" aria-controls="sources">Evidence</button>
+        <button data-action="jump" aria-controls="note">{{if $beforeAI}}Notes{{else}}AI note{{end}}</button>
+        <button data-action="jump" aria-controls="decision">{{if $beforeAI}}Your impression{{else}}Your response{{end}}</button>
+      {{end}}
     </nav>
   </header>
   <div class="chart">
     <div class="identity"><strong>{{.Patient.Name}}</strong><span>{{.Patient.Sex}}, {{.Patient.Age}}</span><span>{{.Patient.Appointment}}</span></div>
     <nav class="sources" id="sources" aria-label="Chart information" tabindex="-1">
-      {{if $beforeAI}}<span class="current">Patient info</span>
+      {{if or $beforeAI $preview}}<span class="current">Patient info</span>
       {{else}}
         {{range tabs}}
           <button data-action="tab" data-tab="{{.}}" aria-controls="evidence"
@@ -246,15 +274,19 @@
       {{if eq .Step "plan"}}<span class="recorded">Diagnosis recorded in transcript</span>{{end}}
     </nav>
     <div class="columns">
+      {{if $preview}}{{template "chartNote" .}}{{end}}
       <section id="evidence" class="left" tabindex="0" aria-label="{{tabLabel .Tab}}">
         {{template "evidence" .}}
       </section>
-      <section id="note" class="right" tabindex="0" aria-label="{{if $beforeAI}}Consultation notes{{else}}AI suggestions{{end}}">
-        {{if $beforeAI}}{{template "intakeNotes" .}}{{else}}{{template "suggestions" .}}{{end}}
-      </section>
+      {{if not $preview}}{{template "chartNote" .}}{{end}}
     </div>
     <div class="decision" id="decision" role="group" aria-labelledby="task" tabindex="-1">
-      {{if $beforeAI}}
+      {{if $preview}}
+        <div class="reveal">
+          <p id="task">{{if .Transcript}}Consultation in progress{{else}}{{.Patient.Name}} is waiting outside.{{end}}</p>
+          {{template "next" .}}
+        </div>
+      {{else if $beforeAI}}
         <div class="impression" id="task">Attending impression</div>
         <div class="reveal">
           <p>{{.Patient.Impression}}</p>
@@ -262,7 +294,7 @@
         </div>
       {{else}}
         {{if eq .Step "plan"}}
-          <p class="reaction"><span class="recorded">Diagnosis recorded in transcript</span><strong>{{.Patient.Name}}</strong> {{.LastReply}}</p>
+          <p class="reaction"><span class="recorded">Diagnosis recorded in transcript</span>{{if .Patient.VoicemailDay}}<strong>You</strong> {{spoken .Visit}}{{else}}<strong>{{.Patient.Name}}</strong> {{.LastReply}}{{end}}</p>
         {{end}}
         <div class="impression" id="task">
           <span><span class="step">{{if eq .Step "plan"}}2{{else}}1{{end}} of 2</span>{{moment .Step}}</span>
@@ -272,5 +304,24 @@
       {{end}}
     </div>
   </div>
+</div>
+{{end}}
+
+{{define "messageText"}}
+<div class="message-text">{{range .Message}}<p>{{.}}</p>{{end}}</div>
+{{end}}
+
+{{define "voicemail"}}
+<div class="bezel">
+  <header class="chart-header">{{template "topline" .}}</header>
+  <article class="voicemail" aria-labelledby="sender" tabindex="0">
+    <div class="mail-label">New voice message · Transcript</div>
+    <h2 id="sender">{{.Patient.Name}}</h2>
+    <svg class="waveform" viewBox="0 0 400 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true">
+      <path d="M3 18v4m8-9v14m8-19v24m8-19v14m8-9v4m8-7v10m8-16v22m8-26v30m8-32v34m8-25v16m8-12v8m8-6v4m8-7v10m8-16v22m8-19v16m8-23v30m8-34v38m8-31v24m8-21v18m8-14v10m8-7v4m8-4v4m8-9v14m8-18v22m8-19v16m8-11v6m8-7v8m8-16v24m8-22v20m8-14v8m8-6v4m8-7v10m8-13v16m8-22v28m8-31v34m8-27v20m8-14v8m8-7v6m8-5v4m8-6v8m8-13v18m8-25v32m8-29v26m8-30v34m8-25v16m8-13v10m8-7v4m8-8v12m8-11v10m8-7v4"/>
+    </svg>
+    {{template "messageText" .}}
+    <div class="advance"><span class="save-status" aria-hidden="true"></span>{{template "next" .}}</div>
+  </article>
 </div>
 {{end}}

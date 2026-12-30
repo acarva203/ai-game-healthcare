@@ -19,6 +19,8 @@ type Patient struct {
 	ID, Name, Sex                         string
 	Age                                   int
 	Day, Period, Appointment, Admitted    string
+	ChartFirst                            bool
+	VoicemailDay                          string
 	Arrival, Ticket, Greeting             string
 	Opening, FollowUp                     []Response
 	Intake                                [][2]string
@@ -35,8 +37,12 @@ var noraScript []byte
 //go:embed eli.json
 var eliScript []byte
 
+//go:embed mina.json
+var minaScript []byte
+
 func Nora() *Patient { return patient(noraScript) }
 func Eli() *Patient  { return patient(eliScript) }
+func Mina() *Patient { return patient(minaScript) }
 
 // Tests and the browser use identical, embedded case scripts.
 func patient(script []byte) *Patient {

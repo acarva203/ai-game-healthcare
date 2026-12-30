@@ -12,6 +12,7 @@ import (
 func TestScript(t *testing.T) {
 	checkScript(t, Nora(), "01-nora.md")
 	checkScript(t, Eli(), "02-eli.md")
+	checkScript(t, Mina(), "03-mina.md")
 }
 
 func checkScript(t *testing.T, p *Patient, filename string) {
@@ -196,5 +197,80 @@ func TestRejectInvalidHistories(t *testing.T) {
 		if _, err := Restore(p, []byte(data)); err == nil {
 			t.Errorf("restored invalid history %s", data)
 		}
+	}
+}
+
+func TestMinaChartOrder(t *testing.T) {
+	shift := &Shift{Visit: New(Mina())}
+	reject := func(events ...Event) {
+		t.Helper()
+		for _, e := range events {
+			before, _ := shift.Visit.Save()
+			if shift.Apply(e) {
+				t.Fatalf("accepted %+v out of order", e)
+			}
+			v, err := Restore(Mina(), before)
+			if err != nil || !reflect.DeepEqual(v, shift.Visit) {
+				t.Fatal("a blocked action altered the chart or the visit")
+			}
+		}
+	}
+	resume := func() {
+		t.Helper()
+		saved, _ := shift.Visit.Save()
+		restored, err := Restore(Mina(), saved)
+		if err != nil || !reflect.DeepEqual(restored, shift.Visit) {
+			t.Fatalf("resume at %s: %v", shift.Step, err)
+		}
+		shift.Visit = restored
+	}
+	play(t, shift, "file")
+	reject(Event{"intro", nil, 1}, Event{"why", 0, 1})
+	play(t, shift, "preview")
+	if shift.Step != Preview || len(shift.Available()) != 0 || shift.Next() != Intro || len(shift.Transcript) != 0 ||
+		shift.Expanded != [2]bool{} || shift.LastReply != "" || len(shift.Decisions) != 0 {
+		t.Fatal("the first chart must contain no conversation, choices or open explanations")
+	}
+	reject(Event{"diagnosis", nil, 1}, Event{"choose", 0, 1}, Event{"tab", "transcript", 1}, Event{"transcript", nil, 1})
+	play(t, shift, Event{"why", 1, 2}, Event{"why", 0, 3})
+	resume()
+	play(t, shift, "intro", "transcript")
+	for _, step := range []Step{Intro, Opening, ExtraReply, FollowUp} {
+		lines, decisions := slices.Clone(shift.Transcript), slices.Clone(shift.Decisions)
+		if shift.Step != step || !shift.CanCheckChart() {
+			t.Fatalf("expected access to the chart at %s", step)
+		}
+		play(t, shift, "preview")
+		reject(Event{"diagnosis", nil, 3}, Event{"choose", 1, 4}, Event{"complete", nil, 4})
+		resume()
+		if shift.Next() != step || shift.Expanded != [2]bool{true, true} {
+			t.Fatal("wrong return point or lost reasoning")
+		}
+		play(t, shift, string(step))
+		if shift.Step != step || !shift.TranscriptOpen || !slices.Equal(lines, shift.Transcript) || !slices.Equal(decisions, shift.Decisions) {
+			t.Fatal("checking the chart changed what was said")
+		}
+		reject(Event{"diagnosis", nil, 4})
+		switch step {
+		case Intro:
+			play(t, shift, "opening")
+		case Opening:
+			play(t, shift, 2)
+		case ExtraReply:
+			play(t, shift, "followUp")
+		case FollowUp:
+			play(t, shift, 1)
+		}
+	}
+	reject(Event{"intake", nil, 5}, Event{"choose", 0, 6})
+	play(t, shift, "diagnosis", Event{"why", 0, 7}, Event{"tab", "transcript", 8}, 0)
+	resume()
+	if d := shift.Decisions[2]; d.ExplanationsOpen != [2]bool{false, true} || d.Source != "transcript" {
+		t.Fatal("did not retain the evidence visible during diagnosis")
+	}
+	play(t, shift, 1)
+	resume()
+	if shift.Step != Voicemail || !slices.Equal(shift.Message, []string{shift.Patient.Diagnosis[0].Reply, shift.Patient.Plan[1].Reply}) {
+		t.Fatal("Wednesday’s message did not survive reload")
 	}
 }

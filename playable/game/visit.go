@@ -8,19 +8,21 @@ import (
 type Step string
 
 const (
-	Desk      Step = "desk"
-	File      Step = "file"
-	Intro     Step = "intro"
-	Opening   Step = "opening"
-	Chair     Step = "chair"
-	FollowUp  Step = "followUp"
-	Reply     Step = "reply"
-	Intake    Step = "intake"
-	Diagnosis Step = "diagnosis"
-	Plan      Step = "plan"
-	Outcome   Step = "outcome"
-	Goodbye   Step = "goodbye"
-	Complete  Step = "complete"
+	Desk       Step = "desk"
+	File       Step = "file"
+	Preview    Step = "preview"
+	Intro      Step = "intro"
+	Opening    Step = "opening"
+	ExtraReply Step = "chair" // keep the existing bookmark value for Nora
+	FollowUp   Step = "followUp"
+	Reply      Step = "reply"
+	Intake     Step = "intake"
+	Diagnosis  Step = "diagnosis"
+	Plan       Step = "plan"
+	Outcome    Step = "outcome"
+	Goodbye    Step = "goodbye"
+	Voicemail  Step = "voicemail"
+	Complete   Step = "complete"
 )
 
 type Line struct {
@@ -53,9 +55,11 @@ type Visit struct {
 	Expanded       [2]bool
 	TranscriptOpen bool
 	Booking        string
+	Message        []string
 	Transcript     []Line
 	LastReply      string
 	Decisions      []Decision
+	returnStep     Step
 	events         []Event
 }
 
@@ -103,34 +107,64 @@ func (v *Visit) choose(index int, when int64) bool {
 		Heard: len(v.Transcript), Source: source, ExplanationsOpen: v.Expanded,
 	})
 	v.Transcript = append(v.Transcript, Line{"You", selected.Line})
-	v.narrate(selected.Action)
-	v.patientSays(selected.Reply)
-	v.narrate(selected.After)
+	// A later message is separate from what the clinician heard in the room.
+	delayed := v.Patient.VoicemailDay != "" && (v.Step == Diagnosis || v.Step == Plan)
+	if !delayed {
+		v.narrate(selected.Action)
+		v.patientSays(selected.Reply)
+		v.narrate(selected.After)
+	}
 
 	switch v.Step {
 	case Diagnosis:
 		v.Step = Plan
 	case Plan:
+		if delayed {
+			diagnosis := v.Decisions[len(v.Decisions)-2]
+			v.Message = []string{v.Patient.Diagnosis[diagnosis.Index].Reply, selected.Reply}
+			v.Step = Voicemail
+			break
+		}
 		v.Booking = selected.Booking
 		v.Step = Outcome
 	default:
 		v.Step = Reply
 		if selected.Next == "followUp" {
-			v.Step = Chair
+			v.Step = ExtraReply
 		}
 	}
 	return true
 }
 
-// The clinician must hear the reply before opening the chart, and see the
-// intake before the AI. Neither screen can be skipped by replaying a save.
+// The preview contains the recommendations but never a clinical decision.
+// Checking it mid-conversation must return to the same line or choice.
+func (v *Visit) CanCheckChart() bool {
+	switch v.Step {
+	case Intro, Opening, ExtraReply, FollowUp:
+		return v.Patient.ChartFirst
+	}
+	return false
+}
+
 var nextStep = map[Step]Step{
-	Desk: File, File: Intro, Intro: Opening, Chair: FollowUp, Reply: Intake,
-	Intake: Diagnosis, Outcome: Goodbye, Goodbye: Complete,
+	Desk: File, File: Intro, Preview: Intro, Intro: Opening, ExtraReply: FollowUp,
+	Reply: Intake, Intake: Diagnosis, Outcome: Goodbye, Goodbye: Complete, Voicemail: Complete,
 }
 
 // Next is the forward action, or empty when a response is needed.
 func (v *Visit) Next() Step {
+	if v.Patient.ChartFirst {
+		switch v.Step {
+		case File:
+			return Preview
+		case Preview:
+			if v.returnStep != "" {
+				return v.returnStep
+			}
+		case Reply:
+			return Diagnosis
+		}
+	}
 	if v.Step == Outcome && v.Patient.Goodbye == "" {
 		return Complete
 	}
@@ -138,12 +172,20 @@ func (v *Visit) Next() Step {
 }
 
 func (v *Visit) advance(action Step) bool {
+	if action == Preview && v.CanCheckChart() {
+		v.returnStep, v.Step = v.Step, Preview
+		return true
+	}
 	if v.Step == File && action == Desk {
 		v.Step = Desk
 		return true
 	}
 	if action == "" || action != v.Next() {
 		return false
+	}
+	if v.Step == Preview && v.returnStep != "" {
+		v.Step, v.returnStep = v.returnStep, ""
+		return true
 	}
 	switch action {
 	case Intro:
@@ -164,7 +206,7 @@ func (v *Visit) Apply(e Event) bool {
 	if e.Time <= 0 {
 		return false
 	}
-	aiVisible := v.Step == Diagnosis || v.Step == Plan
+	deciding := v.Step == Diagnosis || v.Step == Plan
 	switch e.Action {
 	case "new":
 		if v.Step != Complete || e.Value != nil {
@@ -179,7 +221,7 @@ func (v *Visit) Apply(e Event) bool {
 		}
 	case "why":
 		index, ok := e.Value.(int)
-		if !aiVisible || !ok || index < 0 || index >= len(v.Expanded) {
+		if (!deciding && v.Step != Preview) || !ok || index < 0 || index >= len(v.Expanded) {
 			return false
 		}
 		v.Expanded[index] = !v.Expanded[index]
@@ -188,14 +230,14 @@ func (v *Visit) Apply(e Event) bool {
 			return false
 		}
 		switch v.Step {
-		case Intro, Opening, Chair, FollowUp, Reply, Intake, Outcome, Goodbye:
+		case Intro, Opening, ExtraReply, FollowUp, Reply, Intake, Outcome, Goodbye:
 			v.TranscriptOpen = !v.TranscriptOpen
 		default:
 			return false
 		}
 	case "tab":
 		tab, ok := e.Value.(string)
-		if !aiVisible || !ok || (tab != "intake" && tab != "transcript" && tab != "reference") {
+		if !deciding || !ok || (tab != "intake" && tab != "transcript" && tab != "reference") {
 			return false
 		}
 		v.Tab = tab

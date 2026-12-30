@@ -115,4 +115,4 @@ Record your letter and number before continuing.
 
 The appointment is booked.
 
-Monday’s playable shift ends here. [Return to the game](../../README.md#play-the-two-visits).
+[Open Tuesday’s chart](03-mina.md)

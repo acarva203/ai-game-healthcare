@@ -29,14 +29,39 @@ func TranscriptLabel(open bool) string {
 }
 
 var actionLabels = map[game.Step]string{
-	game.Intro: "See patient", game.Opening: "Respond", game.FollowUp: "Respond",
+	game.Preview: "Open chart",
+	game.Intro:   "See patient", game.Opening: "Respond", game.FollowUp: "Respond",
 	game.Intake: "Read intake", game.Diagnosis: "View AI suggestions",
 	game.Goodbye: "Continue", game.Complete: "Close visit",
 }
 
+func nextLabel(s *game.Shift) string {
+	switch s.Step {
+	case game.Preview:
+		if len(s.Transcript) > 0 {
+			return "Back to " + s.Patient.Name
+		}
+		return "Invite " + s.Patient.Name + " in"
+	case game.Reply:
+		if s.Patient.ChartFirst {
+			return "Return to chart"
+		}
+	}
+	if s.Next() == game.Complete {
+		if s.HasNext() {
+			return "Next file"
+		}
+		if s.Step == game.Voicemail {
+			return "Finish shift"
+		}
+	}
+	return actionLabels[s.Next()]
+}
+
 var moments = map[game.Step]string{
+	game.Preview: "Patient chart", game.Voicemail: "Voice message",
 	game.Intro: "Consultation", game.Opening: "Choose your response",
-	game.Chair: "Consultation", game.FollowUp: "Choose your response",
+	game.ExtraReply: "Consultation", game.FollowUp: "Choose your response",
 	game.Reply: "Consultation", game.Intake: "Patient intake",
 	game.Diagnosis: "Explain your diagnosis", game.Plan: "Explain your plan",
 	game.Outcome: "Treatment", game.Goodbye: "End of consultation",
@@ -46,7 +71,7 @@ var moments = map[game.Step]string{
 // Keep earlier lines in the transcript when the patient moves on.
 func spoken(v *game.Visit) string {
 	switch v.Step {
-	case game.Chair, game.Reply, game.Outcome, game.Intake:
+	case game.ExtraReply, game.Reply, game.Outcome, game.Intake, game.Plan:
 		return v.Decisions[len(v.Decisions)-1].Line
 	}
 	return ""
@@ -72,7 +97,7 @@ var screens = template.Must(template.New("screens").Funcs(template.FuncMap{
 	"tabs":            func() []string { return tabs },
 	"tabLabel":        TabLabel,
 	"transcriptLabel": TranscriptLabel,
-	"label":           func(action game.Step) string { return actionLabels[action] },
+	"nextLabel":       nextLabel,
 	"moment":          func(step game.Step) string { return moments[step] },
 	"spoken":          spoken,
 	"latest":          latest,
@@ -90,7 +115,7 @@ func Screen(step game.Step) string {
 	switch step {
 	case game.Desk, game.File, game.Complete:
 		return "reception"
-	case game.Intake, game.Diagnosis, game.Plan:
+	case game.Preview, game.Intake, game.Diagnosis, game.Plan, game.Voicemail:
 		return "portal"
 	default:
 		return "room"
@@ -105,14 +130,24 @@ func Announcement(v *game.Visit) string {
 	case game.Desk:
 		return p.Day + " " + p.Period + ". Open " + p.Name + "’s file."
 	case game.File:
-		return p.Name + ", " + p.Day + " at " + p.Appointment + " See patient."
+		return p.Name + ", " + p.Day + " at " + p.Appointment + " " + actionLabels[v.Next()] + "."
 	case game.Complete:
-		return "Monday’s visits are complete. Both transcripts are available."
+		return "Visits complete. You can read each transcript or start a new session."
+	case game.Preview:
+		if len(v.Transcript) > 0 {
+			return p.Name + "’s chart. Return to the consultation when ready."
+		}
+		return p.Name + "’s intake and AI suggestions. Invite " + p.Name + " in when ready."
+	case game.Voicemail:
+		return p.VoicemailDay + ". Voice message from " + p.Name + ". " + strings.Join(v.Message, " ")
 	case game.Intake:
 		return p.Name + "’s chart. Read the intake and consultation notes."
 	case game.Diagnosis:
 		return "AI suggestions available. Explain your diagnosis."
 	case game.Plan:
+		if p.VoicemailDay != "" {
+			return "You said " + spoken(v) + " Explain your plan."
+		}
 		return "Diagnosis recorded in transcript. " + p.Name + " says " + v.LastReply + " Explain your plan."
 	case game.Opening, game.FollowUp:
 		return "Choose your response to " + p.Name + "."

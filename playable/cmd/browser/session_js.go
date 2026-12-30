@@ -21,6 +21,7 @@ type bookmark struct {
 	Step                game.Step
 	Sources             map[string]float64
 	Note, History, Page float64
+	Message             float64
 	Anchor              string
 	Offset              float64
 	Paused              bool
@@ -117,12 +118,19 @@ func (a *app) rememberPlace() {
 	if history := query(".history"); history.Truthy() {
 		a.reading.History = history.Get("scrollTop").Float()
 	}
+	if message := query(".voicemail"); message.Truthy() {
+		a.reading.Message = message.Get("scrollTop").Float()
+	}
 	a.reading.Step = a.shift.Step
 	a.reading.Page = window.Get("scrollY").Float()
 	a.reading.Anchor = ""
 	if jumps := query(".jumps"); jumps.Truthy() && jumps.Get("offsetHeight").Int() > 0 {
 		// Preserve the current section if the player changes font size.
-		for _, id := range []string{"decision", "note", "sources"} {
+		sections := []string{"decision", "note", "sources"}
+		if a.shift.Step == game.Preview {
+			sections = []string{"decision", "evidence", "note"}
+		}
+		for _, id := range sections {
 			offset := query(".chart-header").Get("offsetHeight").Float() - query("#"+id).Call("getBoundingClientRect").Get("top").Float()
 			if offset >= -1 {
 				a.reading.Anchor, a.reading.Offset = id, offset
@@ -137,12 +145,15 @@ func (a *app) restorePlace() {
 	if history := query(".history"); history.Truthy() {
 		history.Set("scrollTop", pos.History)
 	}
+	if message := query(".voicemail"); message.Truthy() {
+		message.Set("scrollTop", pos.Message)
+	}
 	y := pos.Page
 	if query("#evidence").Truthy() {
 		query("#evidence").Set("scrollTop", pos.Sources[a.shift.Tab])
 		query("#note").Set("scrollTop", pos.Note)
 		switch pos.Anchor {
-		case "decision", "note", "sources":
+		case "decision", "note", "sources", "evidence":
 			y = sectionTop(query("#"+pos.Anchor)) + pos.Offset
 		}
 	}

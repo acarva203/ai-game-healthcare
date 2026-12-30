@@ -190,8 +190,13 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 .nora img { clip-path: url(#nora-outline); }
 .portrait.eli { left: 17%; top: 8%; width: 74%; }
 .eli img { clip-path: url(#eli-outline); }
-#room[data-patient="nora"] .eli, #room[data-patient="eli"] .nora { display: none; }
+.portrait.mina { left: 4.25%; top: -13%; width: 72%; }
+.mina .chair { position: absolute; inset: 0; width: 100%; }
+.mina img { position: relative; clip-path: url(#mina-outline); }
+.portrait { display: none; }
+#room[data-patient="nora"] .nora, #room[data-patient="eli"] .eli, #room[data-patient="mina"] .mina { display: block; }
 #room[data-patient="eli"] .bubble { left: 61%; top: 25%; }
+#room[data-patient="mina"] .bubble { left: 62%; top: 19%; }
 .speaking .bubble { opacity: 1; }
 .bubble {
   position: absolute; left: 59%; top: 21%; width: 11%; aspect-ratio: 1.18; opacity: 0;
@@ -215,7 +220,7 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 .location { display: flex; align-items: baseline; gap: .55em; flex-wrap: wrap; }
 .room-heading .location { margin-right: auto; font-size: .96em; }
 .room-heading .location span { color: #dce8f4; }
-.toggle { padding: 0 .6em; font-weight: 550; font-size: .88em; border-radius: 4px; }
+.toggle, .check-chart { padding: 0 .6em; font-weight: 550; font-size: .88em; border-radius: 4px; }
 .toggle::after {
   content: ""; display: inline-block; height: .42em; width: .42em;
   border-bottom: .12em solid; border-right: .12em solid; transform: translateY(-.18em) rotate(45deg);
@@ -293,7 +298,7 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 .pointing .options button:hover { background: #a4a4a4; }
 .options button:active { background: #888; color: #fff; }
 .history, .columns>section { scrollbar-color: #7777 transparent; scrollbar-width: thin; }
-/* Original monitor in the workspace, with patient-first intake and two commitments. */
+/* Original monitor in the workspace, with intake and two commitments. */
 #portal {
   display: grid; place-items: center;
   grid-template: minmax(0,1fr) / minmax(0,1fr);
@@ -332,6 +337,8 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 .sources .current,.sources [aria-pressed="true"] { color: var(--blue); border-bottom-color: var(--blue); font-weight: 550; }
 .sources .recorded { display: flex; align-items: center; margin-left: auto; padding: .35em .5em; }
 .columns { display: grid; min-height: 0; grid-template-columns: 44% 56%; }
+.columns .left { grid-area: 1 / 1; }
+.columns .right { grid-area: 1 / 2; }
 .columns>section { padding: 1.35cqw 2.4cqw; overflow-y: auto; min-width: 0; line-height: 1.42; }
 .columns h2, .impression, .suggestion h3 {
   font-size: .86em; font-weight: 500; line-height: 1.35;
@@ -379,6 +386,22 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 }
 .pointing .decision .options button:hover { border-color: #6987aa; background: #e7f0f9; color: var(--navy); }
 
+/* The message arrives on a different day from the consultation. */
+.voicemail {
+  margin-left: 9.8%; background: white; overflow-y: auto; min-height: 0;
+  padding: 4.5% 8%; font-size: 1.06em; color: #172638;
+}
+.mail-label { font-size: .86em; font-weight: 550; color: var(--blue); letter-spacing: .04em; text-transform: uppercase; }
+.voicemail h2 { font-size: 1.85em; font-weight: 550; letter-spacing: -.03em; margin-top: .1em; }
+.waveform { display: block; width: min(100%, 22em); color: #527f79; margin: 1.1em 0 1.4em; }
+.message-text { max-width: 42em; line-height: 1.55; }
+.message-text p+p { margin-top: .85em; }
+.voicemail .advance { margin-top: 1.7em; border-top: 1px solid var(--line); padding-top: 1.25em; }
+.voicemail .next { background: var(--navy); color: white; border-radius: 5px; }
+.voicemail .next:hover { background: #345a89; }
+.voicemail .next:focus-visible { outline-color: #ffdd87; }
+.record-lines .message-text { margin-top: 1em; }
+
 /* One modal on top of the live visit. The source panels stay mounted. */
 #panel {
   width: min(94vw, 31em); max-height: 90dvh; padding: 0;
@@ -418,7 +441,7 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 @media (max-height:800px), (max-width:1100px) {
   .bezel { height: 96%; width: 96%; border-width: 1.05cqw; }
   .topline { padding: .7cqw 1.65cqw; gap: 1em; }
-  .chart { margin-left: 7.2%; }
+  .chart, .voicemail { margin-left: 7.2%; }
   .identity { padding: .88cqw 3% .5cqw; }
   .reveal,.decision .options { padding: 1.1cqw 3%; }
   .impression { padding: .7em 3%; }
@@ -434,7 +457,7 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 @media (max-width:1024px) {
   .slip { width: 55%; }
   .history { font-size: calc(14px * var(--scale)); }
-  .chart { margin-left: 3.6%; }
+  .chart, .voicemail { margin-left: 3.6%; }
   .sources { gap: .5em; }
   .topline .week { font-size: .8em; }
 }
@@ -485,6 +508,9 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
   .options button, .decision .options button { padding: .8em; }
   #portal { display: block; font-size: calc(1rem * var(--scale)); background: white; overflow: visible; }
   .bezel,.chart { display: block; border: none; margin: 0; width: 100%; height: auto; }
+  .voicemail { margin: 0; padding: 1.6em 1.25em; overflow: visible; }
+  .voicemail .advance { flex-wrap: wrap; }
+  .voicemail .next { margin-left: auto; }
   .jumps { display: flex; background: white; color: var(--blue); border-bottom: 1px solid #b7c4d0; }
   .jumps button {
     flex: 1 1 auto; padding: .3em .4em; font-size: .88em;
@@ -497,6 +523,8 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
   .sources .recorded { display: none; }
   .reaction .recorded { display: block; margin-bottom: .5em; }
   .columns { display: block; }
+  .preview .sources { display: none; }
+  .preview .left { border-top: 1px solid var(--line); }
   .columns>section { padding: 18px 20px; overflow: visible; }
   .columns .right { border: 0; border-top: 1px solid var(--line); }
   .reveal { flex-direction: column; gap: 1em; align-items: stretch; }
@@ -506,10 +534,16 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
   .panel-body { padding: 1em; }
 }
 @media (max-width:540px) {
+  .identity { flex-wrap: wrap; gap: .35em .7em; }
+  .identity span { white-space: nowrap; }
   .room-heading { flex-wrap: wrap; padding-inline: .75em; }
   .room-heading .location { flex: 1 1 7em; }
   .room-heading .toggle { font-size: .84em; }
   .room-heading .pause { padding-inline: .25em; }
+  .room-heading.with-chart .location { flex-basis: calc(100% - 5.15em); padding-left: .3em; }
+  .room-heading.with-chart .pause { order: -1; }
+  .room-heading.with-chart .toggle { margin-left: auto; }
+  .check-chart { padding: .2em .35em; }
   .booking { flex: 1 1 10em; }
 }
 @media (max-width:900px) and (orientation:landscape), (max-height:620px) and (orientation:landscape) {
