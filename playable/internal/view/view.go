@@ -32,7 +32,8 @@ var actionLabels = map[game.Step]string{
 	game.Preview: "Open chart",
 	game.Intro:   "See patient", game.Opening: "Respond", game.FollowUp: "Respond",
 	game.Intake: "Read intake", game.Diagnosis: "View AI suggestions",
-	game.Goodbye: "Continue", game.Complete: "Finish shift",
+	game.Callback: "Continue", game.Handover: "Continue", game.ReturnVisit: "Continue to follow-up",
+	game.Goodbye: "Continue", game.Complete: "Close chart",
 }
 
 func nextLabel(s *game.Shift) string {
@@ -46,6 +47,8 @@ func nextLabel(s *game.Shift) string {
 		if s.Patient.ChartFirst {
 			return "Return to chart"
 		}
+	case game.CallReply:
+		return "Hospital update"
 	}
 	if s.Next() == game.Complete && s.HasNext() {
 		return "Next file"
@@ -60,13 +63,32 @@ var moments = map[game.Step]string{
 	game.Reply: "Consultation", game.Intake: "Patient intake",
 	game.Diagnosis: "Explain your diagnosis", game.Plan: "Explain your plan",
 	game.Outcome: "Treatment", game.Goodbye: "End of consultation",
+	game.Callback: "Phone call", game.CallReply: "Phone call",
+	game.Handover: "Hospital update", game.ReturnVisit: "Follow-up",
+}
+
+// The note keeps its original time. Only the current scene advances.
+func SceneTime(v *game.Visit) string {
+	switch v.Step {
+	case game.Voicemail:
+		return v.Patient.VoicemailDay
+	case game.Callback, game.CallReply:
+		return v.Patient.Salvage.CallTime
+	case game.Handover:
+		return v.Update.When
+	case game.ReturnVisit, game.Goodbye:
+		if v.Update != nil {
+			return "Several weeks later"
+		}
+	}
+	return v.Patient.Day + " · " + v.Patient.Appointment
 }
 
 // The consultation frame pairs the clinician's words with the immediate reply.
 // Keep earlier lines in the transcript when the patient moves on.
 func spoken(v *game.Visit) string {
 	switch v.Step {
-	case game.ExtraReply, game.Reply, game.Outcome, game.Intake, game.Plan:
+	case game.ExtraReply, game.Reply, game.Outcome, game.Intake, game.Plan, game.CallReply:
 		return v.Decisions[len(v.Decisions)-1].Line
 	}
 	return ""
@@ -94,6 +116,7 @@ var screens = template.Must(template.New("screens").Funcs(template.FuncMap{
 	"transcriptLabel": TranscriptLabel,
 	"nextLabel":       nextLabel,
 	"moment":          func(step game.Step) string { return moments[step] },
+	"sceneTime":       SceneTime,
 	"spoken":          spoken,
 	"latest":          latest,
 }).Parse(markup))
@@ -110,7 +133,7 @@ func Screen(step game.Step) string {
 	switch step {
 	case game.Desk, game.File, game.Complete:
 		return "reception"
-	case game.Preview, game.Intake, game.Diagnosis, game.Plan, game.Voicemail:
+	case game.Preview, game.Intake, game.Diagnosis, game.Plan, game.Voicemail, game.Callback, game.CallReply, game.Handover:
 		return "portal"
 	default:
 		return "room"
@@ -135,6 +158,12 @@ func Announcement(v *game.Visit) string {
 		return p.Name + "’s intake and AI suggestions. Invite " + p.Name + " in when ready."
 	case game.Voicemail:
 		return p.VoicemailDay + ". Voice message from " + p.Name + ". " + strings.Join(v.Message, " ")
+	case game.Callback:
+		return SceneTime(v) + " Phone call from " + p.Name + ". " + v.LastReply + " Choose your response."
+	case game.CallReply:
+		return "You said " + spoken(v) + " " + p.Name + " says " + v.LastReply
+	case game.Handover:
+		return "Hospital update for " + p.ChartName() + ". " + SceneTime(v) + "."
 	case game.Intake:
 		return p.Name + "’s chart. Read the intake and consultation notes."
 	case game.Diagnosis:

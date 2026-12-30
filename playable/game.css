@@ -195,12 +195,16 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 .mina img { position: relative; clip-path: url(#mina-outline); }
 .portrait.dev { left: -6%; top: -25%; width: 122%; }
 .dev img { clip-path: url(#dev-outline); }
+.portrait.luis { left: 15.7%; top: -8%; width: 70%; }
+.luis img { clip-path: url(#luis-outline); }
 .portrait { display: none; }
 #room[data-patient="nora"] .nora, #room[data-patient="eli"] .eli,
-#room[data-patient="mina"] .mina, #room[data-patient="dev"] .dev { display: block; }
+#room[data-patient="mina"] .mina, #room[data-patient="dev"] .dev,
+#room[data-patient="luis"] .luis { display: block; }
 #room[data-patient="eli"] .bubble { left: 61%; top: 25%; }
 #room[data-patient="mina"] .bubble { left: 62%; top: 19%; }
 #room[data-patient="dev"] .bubble { left: 64%; top: 20%; }
+#room[data-patient="luis"] .bubble { left: 59%; top: 20%; }
 .speaking .bubble { opacity: 1; }
 .bubble {
   position: absolute; left: 59%; top: 21%; width: 11%; aspect-ratio: 1.18; opacity: 0;
@@ -348,7 +352,7 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
   font-size: .86em; font-weight: 500; line-height: 1.35;
   text-transform: uppercase; letter-spacing: .025em;
 }
-.columns h2 { margin-bottom: 1.05em; display: flex; justify-content: space-between; gap: 1em; }
+.columns h2 { margin-bottom: 1.05em; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3em 1em; }
 .columns h2 span { font-size: 1em; text-transform: none; color: #585858; }
 .details dt, .left h3 { font-weight: 620; font-size: 1em; margin-bottom: .2em; }
 .details div:not(:last-child) { margin-bottom: .8em; }
@@ -390,20 +394,40 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 }
 .pointing .decision .options button:hover { border-color: #6987aa; background: #e7f0f9; color: var(--navy); }
 
-/* The message arrives on a different day from the consultation. */
-.voicemail {
+/* A live call keeps the original chart beside the caller's words. */
+.chart.call { grid-template-rows: auto minmax(0, 1fr) auto; }
+.call .identity, .call details { border-bottom: 1px solid var(--line); }
+.call .identity { padding-bottom: 1.1cqw; }
+.call summary {
+  padding: .7em 0; min-height: 44px; cursor: pointer; font-size: .94em;
+  color: var(--blue); font-weight: 550;
+}
+.call summary:hover { text-decoration: underline; }
+.call details[open] { padding-bottom: 1em; }
+.call details h3 { font-size: 1em; margin: .45em 0 .2em; }
+.call .right .suggestion { padding-block: .3em .6em; margin-bottom: .7em; }
+.call .reveal { background: #f5f5f5; line-height: 1.42; }
+.call .reveal strong { margin-right: .42em; }
+
+/* Voice messages and hospital updates use the same monitor. */
+.message {
   margin-left: 9.8%; background: white; overflow-y: auto; min-height: 0;
   padding: 4.5% 8%; font-size: 1.06em; color: #172638;
 }
 .mail-label { font-size: .86em; font-weight: 550; color: var(--blue); letter-spacing: .04em; text-transform: uppercase; }
-.voicemail h2 { font-size: 1.85em; font-weight: 550; letter-spacing: -.03em; margin-top: .1em; }
+.message h2 { font-size: 1.85em; font-weight: 550; letter-spacing: -.03em; margin-top: .1em; }
 .waveform { display: block; width: min(100%, 22em); color: #527f79; margin: 1.1em 0 1.4em; }
 .message-text { max-width: 42em; line-height: 1.55; }
 .message-text p+p { margin-top: .85em; }
-.voicemail .advance { margin-top: 1.7em; border-top: 1px solid var(--line); padding-top: 1.25em; }
-.voicemail .next { background: var(--navy); color: white; border-radius: 5px; }
-.voicemail .next:hover { background: #345a89; }
-.voicemail .next:focus-visible { outline-color: #ffdd87; }
+.handover { padding: 3% 7%; }
+.handover h2 { margin-bottom: .6em; }
+.handover .quote { padding: .18em 0 .18em 1em; border-left: 3px solid #6c96c0; color: var(--navy); }
+.handover .quote strong { display: block; margin-bottom: .2em; }
+.handover .advance { justify-content: flex-end; }
+.message .advance { margin-top: 1.7em; border-top: 1px solid var(--line); padding-top: 1.25em; }
+.message .next { background: var(--navy); color: white; border-radius: 5px; }
+.message .next:hover { background: #345a89; }
+.message .next:focus-visible { outline-color: #ffdd87; }
 .record-lines .message-text { margin-top: 1em; }
 
 /* One modal on top of the live visit. The source panels stay mounted. */
@@ -445,7 +469,7 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 @media (max-height:800px), (max-width:1100px) {
   .bezel { height: 96%; width: 96%; border-width: 1.05cqw; }
   .topline { padding: .7cqw 1.65cqw; gap: 1em; }
-  .chart, .voicemail { margin-left: 7.2%; }
+  .chart, .message { margin-left: 7.2%; }
   .identity { padding: .88cqw 3% .5cqw; }
   .reveal,.decision .options { padding: 1.1cqw 3%; }
   .impression { padding: .7em 3%; }
@@ -461,14 +485,14 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 @media (max-width:1024px) {
   .slip { width: 55%; }
   .history { font-size: calc(14px * var(--scale)); }
-  .chart, .voicemail { margin-left: 3.6%; }
+  .chart, .message { margin-left: 3.6%; }
   .sources { gap: .5em; }
   .topline .week { font-size: .8em; }
 }
 @media (max-width:900px), (max-aspect-ratio: 10/11), (max-height:620px) {
   body { display: block; background: var(--art-bg); }
   html { overflow-anchor: none; }
-  .chart :is(button, a, .reason, [tabindex]), #dialogue button, .history {
+  .chart :is(button, a, .reason, summary, [tabindex]), #dialogue button, .history {
     scroll-margin-top: calc(100px * var(--scale));
   }
   #game { min-height: 0; width: 100%; height: auto; box-shadow: none; }
@@ -512,9 +536,9 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
   .options button, .decision .options button { padding: .8em; }
   #portal { display: block; font-size: calc(1rem * var(--scale)); background: white; overflow: visible; }
   .bezel,.chart { display: block; border: none; margin: 0; width: 100%; height: auto; }
-  .voicemail { margin: 0; padding: 1.6em 1.25em; overflow: visible; }
-  .voicemail .advance { flex-wrap: wrap; }
-  .voicemail .next { margin-left: auto; }
+  .message { margin: 0; padding: 1.6em 1.25em; overflow: visible; }
+  .message .advance { flex-wrap: wrap; }
+  .message .next { margin-left: auto; }
   .jumps { display: flex; background: white; color: var(--blue); border-bottom: 1px solid #b7c4d0; }
   .jumps button {
     flex: 1 1 auto; padding: .3em .4em; font-size: .88em;
@@ -549,6 +573,14 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
   .room-heading.with-chart .toggle { margin-left: auto; }
   .check-chart { padding: .2em .35em; }
   .booking { flex: 1 1 10em; }
+  .call .identity { display: none; }
+  .call .columns>section { padding: 10px 17px; }
+  .call .columns h2 { margin-bottom: .35em; }
+  .call .line { margin-bottom: .2em; }
+  .call .right .suggestion { margin-bottom: .18em; }
+  .call .impression, .call .decision .options { padding-block: .6em; }
+  .call .options button { padding: .62em; }
+  .call .options { gap: .5em; }
 }
 @media (max-width:900px) and (orientation:landscape), (max-height:620px) and (orientation:landscape) {
   .desk { width: min(100%, 160dvh); }

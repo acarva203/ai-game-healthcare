@@ -9,7 +9,7 @@ type Shift struct {
 	previous []*Visit
 }
 
-var appointments = [...]func() *Patient{Nora, Eli, Mina, Dev}
+var appointments = [...]func() *Patient{Nora, Eli, Mina, Dev, Luis}
 
 func NewShift() *Shift {
 	return &Shift{Visit: New(appointments[0]())}

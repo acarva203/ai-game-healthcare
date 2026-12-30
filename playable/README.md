@@ -1,6 +1,6 @@
-# Second Opinion · The first four visits
+# Second Opinion · Playable shift
 
-Download [the standalone version](dist/Second-Opinion.html) and open it in a browser. The file contains the artwork, dialogue and game logic. All four visits run offline. The optional NHS and NICE reference links open websites.
+Download [the standalone version](dist/Second-Opinion.html) and open it in a browser. The file contains the artwork, dialogue and game logic. All five visits run offline. The optional NHS and NICE reference links open websites.
 
 ## Play
 
@@ -9,9 +9,11 @@ On Monday, meet Nora at 8:15 a.m. and Eli at 2:20 p.m. Both patients speak befor
 - Use a mouse, touch, or **Tab** and **Enter**. Press **1**, **2** or **3** to speak a numbered line. **Escape** puts the file back before the consultation.
 - In the room or chart, choose **Pause** or press **Escape**. You can adjust text size or reduce motion. **Resume visit** returns to the same decision. You can also press **Escape** to resume.
 - **Show transcript** and **Hide transcript** change the view without choosing a response. Each visit starts collapsed. When deciding on a diagnosis or plan, use the **Patient info**, **Transcript** and **Reference** tabs to compare the evidence.
-- For Mina and Dev, **Open chart** shows both AI suggestions before the consultation. You can expand each explanation independently. In the room, **View chart** lets you check the note without losing your place. Choose **Return to chart** after the conversation to explain the diagnosis and plan separately.
+- For Mina, Dev and Luis, **Open chart** shows both AI suggestions before the consultation. You can expand each explanation independently. In the room, **View chart** lets you check the note without losing your place. Choose **Return to chart** after the conversation to explain the diagnosis and plan separately.
 - Mina’s reactions arrive together in Wednesday’s voicemail transcript. Choose **Next file** to open Friday’s 9:00 a.m. appointment. Dev’s AI note uses Monday’s chart and Friday’s intake. Compare those entries with his account of the kitchen clean-down.
-- Dev responds to your diagnosis before you choose his plan. After his final reply, choose **Finish shift** and then **Read transcripts**. Each patient has a separate, collapsed record. Mina’s record includes her voicemail.
+- After Dev’s reply to the plan, choose **Next file** for Luis Alvarez at 9:15 a.m. Read his chart, invite him in, and choose how to respond. After he replies to your plan, choose **Continue**.
+- If Luis calls, compare what he says at 3:40 p.m. with the 9:10 a.m. summary. **Check the source of the note** expands in place. The morning transcript, intake and suggestions are also available. Only a spoken response answers the call.
+- Read the hospital update and choose **Continue to follow-up**. Hear Luis’s final words, then **Close chart**. **Read transcripts** opens a separate, collapsed record for each patient. Mina’s includes her voicemail. Luis’s includes his hospital update, follow-up and any call.
 - **Saved in this tab** means you can reload the same tab. If the browser blocks saving, keep the tab open and use **Try saving again**. If a record is unreadable, **Try again** leaves it intact. Starting over requires confirmation.
 
 Each visit records spoken choices, the conversation heard so far and the active chart tab and explanations at each decision. The game sends no play data to a service.
@@ -31,7 +33,7 @@ Open [dist/Second-Opinion.html](dist/Second-Opinion.html) in a current browser w
 
 [main.go](main.go) compiles the game for WebAssembly and embeds it with the matching Go runtime, CSS and artwork. The only JavaScript is Go’s browser runtime and the short loader that starts it. The build also creates a local `runtime.js` so you can open [index.html](index.html) and reload it after CSS or artwork edits. Run `go run .` again after changing Go, dialogue or templates, and before sharing a new standalone version.
 
-The tests cover 36,864 combined paths through [Nora](../planning/patients/01-nora.md), [Eli](../planning/patients/02-eli.md), [Mina](../planning/patients/03-mina.md) and [Dev](../planning/patients/04-dev.md). They check both bookings, the timing of the AI suggestions, all four voicemail versions, Dev’s twelve routes, transcript visibility and save replay. For static checks run `go vet ./...` and `GOOS=js GOARCH=wasm go vet ./cmd/browser` from this directory.
+The tests cover 663,552 combined paths through [Nora](../planning/patients/01-nora.md), [Eli](../planning/patients/02-eli.md), [Mina](../planning/patients/03-mina.md), [Dev](../planning/patients/04-dev.md) and [Luis](../planning/patients/05-luis.md). They check both bookings, the timing of the AI suggestions, all four voicemail versions, transcript visibility and save replay. Luis’s 18 paths combine three openings, two diagnoses and three outcomes. Run `go test ./game -run TestLuisDecisionBoundaries` to check the callback, source controls, hospital updates and reloads independently. For static checks run `go vet ./...` and `GOOS=js GOARCH=wasm go vet ./cmd/browser` from this directory.
 
 With Node.js installed, you can also test storage failures, retries and recovery under Go’s WebAssembly runner. These tests use an isolated store.
 
@@ -43,7 +45,7 @@ GOOS=js GOARCH=wasm go test -exec="$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./
 
 | To change… | Edit |
 |---|---|
-| Patient dialogue, intake, suggested diagnosis, treatment and references | [Nora](game/nora.json), [Eli](game/eli.json), [Mina](game/mina.json) and [Dev](game/dev.json), embedded by [game/patient.go](game/patient.go) |
+| Patient dialogue, intake, suggested diagnosis, treatment and references | [Nora](game/nora.json), [Eli](game/eli.json), [Mina](game/mina.json), [Dev](game/dev.json) and [Luis](game/luis.json), embedded by [game/patient.go](game/patient.go) |
 | Branches and individual decisions | [game/visit.go](game/visit.go) |
 | Appointment order, completed visits and replay | [game/shift.go](game/shift.go) |
 | Screen layouts and control labels | [Go templates](internal/view/screens.gohtml), [view helpers](internal/view/view.go) and [game.css](game.css) |
@@ -51,7 +53,7 @@ GOOS=js GOARCH=wasm go test -exec="$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./
 | Pause, reading preferences and restart confirmation | [cmd/browser/panel_js.go](cmd/browser/panel_js.go) |
 | Session storage, reading position and recovery | [cmd/browser/session_js.go](cmd/browser/session_js.go) |
 
-The game can resume earlier saves in the same tab at the same address. If you finished an earlier build after Nora, Eli or Mina, the next patient’s file will be waiting on the desk.
+The game can resume earlier saves in the same tab at the same address. If you finished an earlier build after Nora, Eli, Mina or Dev, the next patient’s file will be waiting on the desk.
 
 ### Artwork and credits
 
@@ -63,5 +65,6 @@ The fictional patients use temporary [Pexels stock photographs](https://www.pexe
 - [Eli](assets/eli.jpg) uses [a photograph by Apunto Group Agencia de publicidad](https://www.pexels.com/photo/man-sitting-at-white-table-against-wall-7752803/).
 - [Mina](assets/mina.jpg) uses [a photograph by Ivan S](https://www.pexels.com/photo/a-woman-sitting-on-the-chair-8499266/). Her chair and taped walking stick are separate illustrations in the scene.
 - [Dev](assets/dev.jpg) uses [a photograph by thirugraphy .11](https://www.pexels.com/photo/young-man-sitting-on-a-chair-17164780/).
+- [Luis](assets/luis.jpg) uses [a photograph by Sohail Bakhshi](https://www.pexels.com/photo/elderly-man-wearing-plaid-long-sleeves-14011979/).
 
 The browser clips each portrait in [index.html](index.html) and positions it in [game.css](game.css). When final artwork is ready, replace the image, adjust its outline and check the positioning on both desktop and mobile. Update the artwork list in [main_test.go](main_test.go) if filenames change, then test and rebuild.

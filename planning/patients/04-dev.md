@@ -107,4 +107,4 @@ Record the two lines you chose. Your decisions stand.
 
 </details>
 
-The playable demo ends here. [Return to the game](../../README.md#play-the-four-visits).
+[Open the next file · Friday, 9:15 a.m.](05-luis.md)

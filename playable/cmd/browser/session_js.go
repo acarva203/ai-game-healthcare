@@ -22,6 +22,7 @@ type bookmark struct {
 	Sources             map[string]float64
 	Note, History, Page float64
 	Message             float64
+	CallDetails         []bool
 	Anchor              string
 	Offset              float64
 	Paused              bool
@@ -112,13 +113,20 @@ func (a *app) rememberChart() {
 // underlying position before opening it, including while reloading paused.
 func (a *app) rememberPlace() {
 	a.reading.Patient = a.shift.Patient.ID
+	a.reading.CallDetails = nil
+	if call := query(".call"); call.Truthy() {
+		details := call.Call("querySelectorAll", "details")
+		for i := 0; i < details.Length(); i++ {
+			a.reading.CallDetails = append(a.reading.CallDetails, details.Index(i).Get("open").Bool())
+		}
+	}
 	if query("#evidence").Truthy() {
 		a.rememberChart()
 	}
 	if history := query(".history"); history.Truthy() {
 		a.reading.History = history.Get("scrollTop").Float()
 	}
-	if message := query(".voicemail"); message.Truthy() {
+	if message := query(".message"); message.Truthy() {
 		a.reading.Message = message.Get("scrollTop").Float()
 	}
 	a.reading.Step = a.shift.Step
@@ -127,8 +135,11 @@ func (a *app) rememberPlace() {
 	if jumps := query(".jumps"); jumps.Truthy() && jumps.Get("offsetHeight").Int() > 0 {
 		// Preserve the current section if the player changes font size.
 		sections := []string{"decision", "note", "sources"}
-		if a.shift.Step == game.Preview {
+		switch a.shift.Step {
+		case game.Preview:
 			sections = []string{"decision", "evidence", "note"}
+		case game.Callback, game.CallReply:
+			sections = []string{"decision", "note", "evidence"}
 		}
 		for _, id := range sections {
 			offset := query(".chart-header").Get("offsetHeight").Float() - query("#"+id).Call("getBoundingClientRect").Get("top").Float()
@@ -142,10 +153,17 @@ func (a *app) rememberPlace() {
 
 func (a *app) restorePlace() {
 	pos := a.reading
+	// Reopen the optional records before measuring the scroll anchors.
+	if call := query(".call"); call.Truthy() {
+		details := call.Call("querySelectorAll", "details")
+		for i := 0; i < min(len(pos.CallDetails), details.Length()); i++ {
+			details.Index(i).Set("open", pos.CallDetails[i])
+		}
+	}
 	if history := query(".history"); history.Truthy() {
 		history.Set("scrollTop", pos.History)
 	}
-	if message := query(".voicemail"); message.Truthy() {
+	if message := query(".message"); message.Truthy() {
 		message.Set("scrollTop", pos.Message)
 	}
 	y := pos.Page

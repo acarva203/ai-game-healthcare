@@ -8,21 +8,25 @@ import (
 type Step string
 
 const (
-	Desk       Step = "desk"
-	File       Step = "file"
-	Preview    Step = "preview"
-	Intro      Step = "intro"
-	Opening    Step = "opening"
-	ExtraReply Step = "chair" // keep the existing bookmark value for Nora
-	FollowUp   Step = "followUp"
-	Reply      Step = "reply"
-	Intake     Step = "intake"
-	Diagnosis  Step = "diagnosis"
-	Plan       Step = "plan"
-	Outcome    Step = "outcome"
-	Goodbye    Step = "goodbye"
-	Voicemail  Step = "voicemail"
-	Complete   Step = "complete"
+	Desk        Step = "desk"
+	File        Step = "file"
+	Preview     Step = "preview"
+	Intro       Step = "intro"
+	Opening     Step = "opening"
+	ExtraReply  Step = "chair" // keep the existing bookmark value for Nora
+	FollowUp    Step = "followUp"
+	Reply       Step = "reply"
+	Intake      Step = "intake"
+	Diagnosis   Step = "diagnosis"
+	Plan        Step = "plan"
+	Outcome     Step = "outcome"
+	Goodbye     Step = "goodbye"
+	Voicemail   Step = "voicemail"
+	Callback    Step = "callback"
+	CallReply   Step = "callReply"
+	Handover    Step = "handover"
+	ReturnVisit Step = "returnVisit"
+	Complete    Step = "complete"
 )
 
 type Line struct {
@@ -56,6 +60,9 @@ type Visit struct {
 	TranscriptOpen bool
 	Booking        string
 	Message        []string
+	MorningEnd     int
+	SourceOpen     bool
+	Update         *HospitalUpdate
 	Transcript     []Line
 	LastReply      string
 	Decisions      []Decision
@@ -77,6 +84,8 @@ func (v *Visit) Available() []Response {
 		return v.Patient.Diagnosis
 	case Plan:
 		return v.Patient.Plan
+	case Callback:
+		return v.Patient.Salvage.Responses
 	}
 	return nil
 }
@@ -99,12 +108,19 @@ func (v *Visit) choose(index int, when int64) bool {
 	}
 	selected := choices[index]
 	var source string
+	explanations := v.Expanded
 	if v.Step == Diagnosis || v.Step == Plan {
 		source = v.Tab
+	} else if v.Step == Callback {
+		source = "note"
+		if v.SourceOpen {
+			source = "source"
+		}
+		explanations = [2]bool{}
 	}
 	v.Decisions = append(v.Decisions, Decision{
 		Step: v.Step, Index: index, Line: selected.Line, Time: when,
-		Heard: len(v.Transcript), Source: source, ExplanationsOpen: v.Expanded,
+		Heard: len(v.Transcript), Source: source, ExplanationsOpen: explanations,
 	})
 	v.Transcript = append(v.Transcript, Line{"You", selected.Line})
 	// A later message is separate from what the clinician heard in the room.
@@ -126,7 +142,14 @@ func (v *Visit) choose(index int, when int64) bool {
 			break
 		}
 		v.Booking = selected.Booking
+		v.Update = selected.Update
+		if v.Patient.Salvage != nil {
+			v.narrate(v.Patient.Departure)
+		}
 		v.Step = Outcome
+	case Callback:
+		v.Update = selected.Update
+		v.Step = CallReply
 	default:
 		v.Step = Reply
 		if selected.Next == "followUp" {
@@ -149,6 +172,7 @@ func (v *Visit) CanCheckChart() bool {
 var nextStep = map[Step]Step{
 	Desk: File, File: Intro, Preview: Intro, Intro: Opening, ExtraReply: FollowUp,
 	Reply: Intake, Intake: Diagnosis, Outcome: Goodbye, Goodbye: Complete, Voicemail: Complete,
+	CallReply: Handover, Handover: ReturnVisit, ReturnVisit: Goodbye,
 }
 
 // Next is the forward action, or empty when a response is needed.
@@ -165,8 +189,15 @@ func (v *Visit) Next() Step {
 			return Diagnosis
 		}
 	}
-	if v.Step == Outcome && v.Patient.Goodbye == "" {
-		return Complete
+	if v.Step == Outcome {
+		switch {
+		case v.Update != nil:
+			return Handover
+		case v.Patient.Salvage != nil:
+			return Callback
+		case v.Patient.Goodbye == "":
+			return Complete
+		}
 	}
 	return nextStep[v.Step]
 }
@@ -192,9 +223,25 @@ func (v *Visit) advance(action Step) bool {
 		v.narrate(v.Patient.Arrival)
 		v.narrate(v.Patient.Ticket)
 		v.patientSays(v.Patient.Greeting)
+	case Callback:
+		call := v.Patient.Salvage
+		v.MorningEnd = len(v.Transcript)
+		v.narrate(call.CallTime + " · Phone call")
+		v.patientSays(call.Words)
+	case Handover:
+		v.narrate("Hospital update · " + v.Update.When)
+		v.Transcript = append(v.Transcript, v.Update.Lines...)
+	case ReturnVisit:
+		v.narrate(v.Patient.Salvage.Return)
+		v.patientSays(v.Patient.Opening[v.Decisions[0].Index].Recall)
 	case Goodbye:
-		v.narrate(v.Patient.Departure)
-		v.patientSays(v.Patient.Goodbye)
+		if v.Update != nil {
+			v.narrate(v.Update.Action)
+			v.patientSays(v.Update.Last)
+		} else {
+			v.narrate(v.Patient.Departure)
+			v.patientSays(v.Patient.Goodbye)
+		}
 	}
 	v.Step = action
 	return true
@@ -225,12 +272,17 @@ func (v *Visit) Apply(e Event) bool {
 			return false
 		}
 		v.Expanded[index] = !v.Expanded[index]
+	case "source":
+		if e.Value != nil || (v.Step != Callback && v.Step != CallReply) {
+			return false
+		}
+		v.SourceOpen = !v.SourceOpen
 	case "transcript":
 		if e.Value != nil {
 			return false
 		}
 		switch v.Step {
-		case Intro, Opening, ExtraReply, FollowUp, Reply, Intake, Outcome, Goodbye:
+		case Intro, Opening, ExtraReply, FollowUp, Reply, Intake, Outcome, Goodbye, ReturnVisit:
 			v.TranscriptOpen = !v.TranscriptOpen
 		default:
 			return false

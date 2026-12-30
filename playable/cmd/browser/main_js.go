@@ -36,6 +36,14 @@ func (p tap) repeats(previous tap) bool {
 	return p.at.Sub(previous.at) < 320*time.Millisecond && dx*dx+dy*dy < 24*24
 }
 
+func readingAction(action string) bool {
+	switch action {
+	case "why", "source", "tab", "transcript":
+		return true
+	}
+	return false
+}
+
 func query(selector string) js.Value { return document.Call("querySelector", selector) }
 
 func on(target js.Value, name string, handler func(js.Value)) {
@@ -57,7 +65,7 @@ func (a *app) click(event js.Value) {
 	if event.Get("detail").Int() > 0 {
 		point := tap{event.Get("clientX").Int(), event.Get("clientY").Int(), time.Now()}
 		action := button.Get("dataset").Get("action").String()
-		if action != "why" && action != "tab" && action != "jump" && action != "transcript" && point.repeats(a.lastTap) {
+		if !readingAction(action) && action != "jump" && point.repeats(a.lastTap) {
 			return
 		}
 		a.lastTap = point
@@ -91,7 +99,7 @@ func (a *app) activate(button js.Value) {
 		a.save(true)
 		return
 	}
-	reading := e.Action == "why" || e.Action == "tab" || e.Action == "transcript"
+	reading := readingAction(e.Action)
 	switch e.Action {
 	case "choose", "why":
 		i, err := strconv.Atoi(data.Get("index").String())
@@ -109,7 +117,7 @@ func (a *app) activate(button js.Value) {
 	if !a.shift.Apply(e) {
 		return
 	}
-	if before != a.shift.Visit {
+	if before != a.shift.Visit || (!reading && a.shift.Step == game.Callback) {
 		a.reading = bookmark{}
 	}
 	if reading {
@@ -154,7 +162,7 @@ func (a *app) keydown(event js.Value) {
 	case "1", "2", "3":
 		selector = `[data-action="choose"][data-index="` + strconv.Itoa(int(key[0]-'1')) + `"]`
 	case "Enter":
-		if event.Get("target").Call("closest", "button, a, [tabindex='0']").Truthy() {
+		if event.Get("target").Call("closest", "button, a, summary, [tabindex='0']").Truthy() {
 			return // keep native keyboard activation for focused controls
 		}
 		selector = ".next, .folder"
@@ -223,10 +231,12 @@ func (a *app) updateReading(button js.Value, e game.Event) {
 		query("#announcement").Set("textContent", view.TabLabel(v.Tab))
 		return
 	}
-	i := e.Value.(int)
-	open := v.Expanded[i]
+	open := v.SourceOpen
+	if e.Action == "why" {
+		open = v.Expanded[e.Value.(int)]
+	}
 	button.Call("setAttribute", "aria-expanded", open)
-	reason := query("#why-" + strconv.Itoa(i))
+	reason := query("#" + button.Call("getAttribute", "aria-controls").String())
 	reason.Set("hidden", !open)
 	if open {
 		scrollIntoView(reason, "nearest")
@@ -255,9 +265,18 @@ func sectionTop(el js.Value) float64 {
 
 func (a *app) chart(portal js.Value) {
 	v := a.shift
-	if v.Step == game.Voicemail {
+	switch v.Step {
+	case game.Voicemail:
 		portal.Call("setAttribute", "aria-label", "Voice message")
 		portal.Set("innerHTML", view.HTML("voicemail", v))
+		return
+	case game.Callback, game.CallReply:
+		portal.Call("setAttribute", "aria-label", "Phone call")
+		portal.Set("innerHTML", view.HTML("call", v))
+		return
+	case game.Handover:
+		portal.Call("setAttribute", "aria-label", "Hospital update")
+		portal.Set("innerHTML", view.HTML("handover", v))
 		return
 	}
 	portal.Call("setAttribute", "aria-label", "Patient chart")
@@ -275,6 +294,8 @@ func (a *app) render(moveFocus bool) {
 	switch v.Step {
 	case game.Voicemail:
 		title = v.Patient.VoicemailDay + " · Voice message from " + v.Patient.Name
+	case game.Callback, game.CallReply, game.Handover, game.ReturnVisit, game.Goodbye:
+		title = view.SceneTime(v.Visit) + " · " + v.Patient.Name
 	case game.Complete:
 		title = "Visits complete"
 	}
@@ -319,8 +340,8 @@ func (a *app) render(moveFocus bool) {
 	screen.Set("scrollTop", 0)
 	if moveFocus {
 		// Move focus to the group, never to a suggested response.
-		target := screen.Call("querySelector", ".decision, #dialogue, .slip, .folder, .voicemail")
-		if v.Step == game.Intake {
+		target := screen.Call("querySelector", ".decision, #dialogue, .slip, .folder, .message")
+		if v.Step == game.Intake || v.Step == game.Callback {
 			target = query("#evidence")
 		} else if v.Step == game.Preview {
 			target = query("#note")
@@ -337,7 +358,7 @@ func (a *app) render(moveFocus bool) {
 		switch v.Step {
 		case game.Diagnosis:
 			jumpTo(query("#note"))
-		case game.Plan:
+		case game.Plan, game.CallReply:
 			jumpTo(query("#decision"))
 		}
 	}

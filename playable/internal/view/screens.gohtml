@@ -92,7 +92,7 @@
   {{if $file}}
     <h1 id="slip-title">Patient intake</h1>
     <dl>
-      <div><dt>Patient</dt><dd>{{.Patient.Name}}</dd></div>
+      <div><dt>Patient</dt><dd>{{.Patient.ChartName}}</dd></div>
       <div><dt>Appointment</dt><dd>{{.Patient.Day}}, {{.Patient.Appointment}}</dd></div>
     </dl>
     {{if eq (len .Visits) 1}}<p>You’re the clinician. Choose the words you want to say. Once you speak, the line stands.</p>{{end}}
@@ -103,7 +103,7 @@
     <dl>
       {{range .Visits}}<div><dt>{{.Patient.Day}}, {{.Patient.Appointment}}</dt><dd>{{.Patient.Name}}</dd></div>{{end}}
     </dl>
-    <p>{{range .Visits}}{{if .Booking}}{{.Patient.Name}}’s ear clinic booking was for {{.Booking}} {{end}}{{end}}You can reread each conversation{{range .Visits}}{{if .Message}} and {{.Patient.Name}}’s {{.Patient.VoicemailDay}} message{{end}}{{end}}.</p>
+    <p>{{range .Visits}}{{if .Booking}}{{.Patient.Name}}’s ear clinic booking was for {{.Booking}} {{end}}{{end}}Transcripts include {{range .Visits}}{{if .Message}}{{.Patient.Name}}’s {{.Patient.VoicemailDay}} message{{end}}{{end}} and {{.Patient.Name}}’s hospital update.</p>
     <button type="button" data-action="record" class="next">Read transcripts {{template "arrow"}}</button>
     <button type="button" data-action="restart" class="secondary">Start a new session</button>
   {{end}}
@@ -111,7 +111,11 @@
 {{end}}
 
 {{define "transcript"}}
-  {{range .Transcript}}
+  {{template "lines" .Transcript}}
+{{end}}
+
+{{define "lines"}}
+  {{range .}}
     {{if .Speaker}}<p class="line"><strong>{{.Speaker}}</strong>{{.Text}}</p>
     {{else}}<p class="stage">{{.Text}}</p>{{end}}
   {{end}}
@@ -121,19 +125,13 @@
 <button class="pause" data-action="pause" aria-haspopup="dialog" aria-keyshortcuts="Escape"><span aria-hidden="true"></span>Pause</button>
 {{end}}
 
-{{define "location"}}
-<span class="location"><strong>{{.Name}}</strong> <span>{{.Day}} · {{.Appointment}}</span></span>
-{{end}}
-
 {{define "currentLocation"}}
-{{if eq .Step "voicemail"}}
-<span class="location"><strong>{{.Patient.Name}}</strong> <span>{{.Patient.VoicemailDay}}</span></span>
-{{else}}{{template "location" .Patient}}{{end}}
+<span class="location"><strong>{{.Patient.Name}}</strong> <span>{{sceneTime .Visit}}</span></span>
 {{end}}
 
 {{define "conversation"}}
-<div class="room-heading{{if .Patient.ChartFirst}} with-chart{{end}}">
-  {{template "location" .Patient}}
+<div class="room-heading{{if .CanCheckChart}} with-chart{{end}}">
+  {{template "currentLocation" .}}
   {{if .CanCheckChart}}<button class="check-chart" data-action="preview">View chart</button>{{end}}
   {{template "toggle" .}}
   {{template "pauseButton"}}
@@ -194,14 +192,18 @@
 <div id="history" {{if not .TranscriptOpen}}hidden{{end}}>{{template "transcript" .}}</div>
 {{end}}
 
+{{define "intakeFields"}}
+  <dl class="details">
+    {{range .Patient.Intake}}
+        <div><dt>{{index . 0}}</dt><dd>{{with index . 1}}{{.}}{{else}}<span aria-hidden="true">—</span><span class="sr-only">Empty field</span>{{end}}</dd></div>
+    {{end}}
+  </dl>
+{{end}}
+
 {{define "evidence"}}
   {{if eq .Tab "intake"}}
     <h2>Patient intake {{with .Patient.Admitted}}<span>{{.}}</span>{{end}}</h2>
-    <dl class="details">
-      {{range .Patient.Intake}}
-        <div><dt>{{index . 0}}</dt><dd>{{index . 1}}</dd></div>
-      {{end}}
-    </dl>
+    {{template "intakeFields" .}}
   {{else if eq .Tab "transcript"}}
     {{template "notes" .}}
   {{else if eq .Tab "reference"}}
@@ -211,9 +213,13 @@
   {{end}}
 {{end}}
 
+{{define "summary"}}
+<h2>AI-generated summary{{with .Patient.Salvage}} <span>{{.NoteTime}}</span>{{end}}</h2>
+<p class="basis">{{with .Patient.SuggestionBasis}}{{.}}{{else}}Based on the intake form only.{{end}}{{if and .Transcript (ne .Step "callback") (ne .Step "callReply")}}{{if .Patient.Salvage}}.{{end}} The AI hasn’t heard your conversation.{{end}}</p>
+{{end}}
+
 {{define "suggestions"}}
-<h2>AI-generated summary</h2>
-<p class="basis">{{with .Patient.SuggestionBasis}}{{.}}{{else}}Based on the intake form only.{{end}}{{if .Transcript}} The AI hasn’t heard your conversation.{{end}}</p>
+{{template "summary" .}}
 {{range $i, $part := .Patient.Suggestions}}
   {{$open := index $.Expanded $i}}
   <section class="suggestion">
@@ -230,7 +236,7 @@
 
 {{define "topline"}}
     <div class="topline">
-      <h1>SecondOpinion MD</h1><span class="week">Week 1 · {{if eq .Step "voicemail"}}{{.Patient.VoicemailDay}}{{else}}{{.Patient.Day}}{{end}}</span>
+      <h1>SecondOpinion MD</h1><span class="week">Week 1 · {{if eq .Step "voicemail"}}{{.Patient.VoicemailDay}}{{else if eq .Step "handover"}}{{sceneTime .Visit}}{{else}}{{.Patient.Day}}{{end}}</span>
       {{template "currentLocation" .}}
       <span class="account">Clinician <b>C</b></span>
       {{template "pauseButton"}}
@@ -262,7 +268,7 @@
     </nav>
   </header>
   <div class="chart">
-    <div class="identity"><strong>{{.Patient.Name}}</strong><span>{{.Patient.Sex}}, {{.Patient.Age}}</span><span>{{.Patient.Appointment}}</span></div>
+    <div class="identity"><strong>{{.Patient.ChartName}}</strong><span>{{.Patient.Sex}}, {{.Patient.Age}}</span><span>{{.Patient.Appointment}}</span></div>
     <nav class="sources" id="sources" aria-label="Chart information" tabindex="-1">
       {{if or $beforeAI $preview}}<span class="current">Patient info</span>
       {{else}}
@@ -294,7 +300,7 @@
         </div>
       {{else}}
         {{if eq .Step "plan"}}
-          <p class="reaction"><span class="recorded">Diagnosis recorded in transcript</span>{{if .Patient.VoicemailDay}}<strong>You</strong> {{spoken .Visit}}{{else}}<strong>{{.Patient.Name}}</strong> {{.LastReply}}{{end}}</p>
+          <p class="reaction"><span class="recorded">Diagnosis recorded in transcript</span>{{if .Patient.VoicemailDay}}<strong>You</strong> {{spoken .Visit}}{{else}}{{range latest .Visit}}{{if .Speaker}}<strong>{{.Speaker}}</strong> {{.Text}}{{else}} <em>{{.Text}}</em>{{end}}{{end}}{{end}}</p>
         {{end}}
         <div class="impression" id="task">
           <span><span class="step">{{if eq .Step "plan"}}2{{else}}1{{end}} of 2</span>{{moment .Step}}</span>
@@ -307,6 +313,76 @@
 </div>
 {{end}}
 
+{{define "call"}}
+<div class="bezel">
+  <header class="chart-header">
+    {{template "topline" .}}
+    <nav class="jumps" aria-label="Jump to section">
+      <button data-action="jump" aria-controls="evidence">Call</button>
+      <button data-action="jump" aria-controls="note">AI note</button>
+      <button data-action="jump" aria-controls="decision">{{if .Available}}Your response{{else}}{{.Patient.Name}}’s reply{{end}}</button>
+    </nav>
+  </header>
+  <div class="chart call">
+    <div class="identity"><strong>{{.Patient.ChartName}}</strong><span>Phone call</span><span>{{sceneTime .Visit}}</span></div>
+    <div class="columns">
+      <section class="left" id="evidence" aria-label="Phone conversation" tabindex="0">
+        <h2>On the phone</h2>
+        <p class="line"><strong>{{.Patient.Name}}</strong>{{.Patient.Salvage.Words}}</p>
+        <details>
+          <summary>Morning transcript</summary>
+          {{template "lines" (slice .Transcript 0 .MorningEnd)}}
+        </details>
+      </section>
+      <section class="right" id="note" aria-label="Morning AI note" tabindex="0">
+        {{template "summary" .}}
+        <div class="suggestion">
+          <button type="button" aria-controls="source" aria-expanded="{{.SourceOpen}}" data-action="source">
+            <span class="ask">Check the source of the note</span>
+            <span class="hide-reason">Hide the source of the note</span>
+          </button>
+          <p class="reason" id="source"{{if not .SourceOpen}} hidden{{end}}>{{.Patient.Salvage.Source}}</p>
+        </div>
+        <details><summary>Morning intake</summary>{{template "intakeFields" .}}</details>
+        <details>
+          <summary>Morning suggestions</summary>
+          {{range .Patient.Suggestions}}<h3>{{.Title}}</h3><p>{{.Body}}</p>{{end}}
+        </details>
+      </section>
+    </div>
+    <div class="decision" id="decision" role="group" aria-labelledby="task" tabindex="-1">
+      {{if .Available}}
+        <div class="impression" id="task">Respond to {{.Patient.Name}}</div>
+        {{template "choices" .}}
+      {{else}}
+        <p class="reaction"><strong>You</strong> {{spoken .Visit}}</p>
+        <div class="reveal">
+          <p id="task"><strong>{{.Patient.Name}}</strong> {{.LastReply}}</p>
+          {{template "next" .}}
+        </div>
+      {{end}}
+    </div>
+  </div>
+</div>
+{{end}}
+
+{{define "handover"}}
+<div class="bezel">
+  <header class="chart-header">{{template "topline" .}}</header>
+  <article class="message handover" aria-labelledby="sender" tabindex="0">
+    <div class="mail-label">Hospital update</div>
+    <h2 id="sender">{{.Patient.ChartName}}</h2>
+    <div class="message-text">
+      {{range .Update.Lines}}
+        {{if .Speaker}}<p class="quote"><strong>{{.Speaker}}</strong> “{{.Text}}”</p>
+        {{else}}<p>{{.Text}}</p>{{end}}
+      {{end}}
+    </div>
+    <div class="advance">{{template "next" .}}</div>
+  </article>
+</div>
+{{end}}
+
 {{define "messageText"}}
 <div class="message-text">{{range .Message}}<p>{{.}}</p>{{end}}</div>
 {{end}}
@@ -314,7 +390,7 @@
 {{define "voicemail"}}
 <div class="bezel">
   <header class="chart-header">{{template "topline" .}}</header>
-  <article class="voicemail" aria-labelledby="sender" tabindex="0">
+  <article class="message" aria-labelledby="sender" tabindex="0">
     <div class="mail-label">New voice message · Transcript</div>
     <h2 id="sender">{{.Patient.Name}}</h2>
     <svg class="waveform" viewBox="0 0 400 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true">
