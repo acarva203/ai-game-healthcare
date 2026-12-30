@@ -1,0 +1,48 @@
+// Package game runs a consultation without any dependency on a browser.
+package game
+
+import (
+	_ "embed"
+	"encoding/json"
+)
+
+type Response struct {
+	Line, Action, Reply, After, Next string
+	Booking                          string
+}
+
+type Suggestion struct {
+	Title, Body, Why string
+}
+
+type Patient struct {
+	ID, Name, Sex                         string
+	Age                                   int
+	Day, Period, Appointment, Admitted    string
+	Arrival, Ticket, Greeting             string
+	Opening, FollowUp                     []Response
+	Intake                                [][2]string
+	Suggestions                           [2]Suggestion
+	Impression, ReferenceTitle, Reference string
+	Links                                 [][2]string
+	Diagnosis, Plan                       []Response
+	Departure, Goodbye                    string
+}
+
+//go:embed nora.json
+var noraScript []byte
+
+//go:embed eli.json
+var eliScript []byte
+
+func Nora() *Patient { return patient(noraScript) }
+func Eli() *Patient  { return patient(eliScript) }
+
+// Tests and the browser use identical, embedded case scripts.
+func patient(script []byte) *Patient {
+	var p Patient
+	if err := json.Unmarshal(script, &p); err != nil {
+		panic(err)
+	}
+	return &p
+}

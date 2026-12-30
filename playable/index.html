@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" data-size="standard" data-motion="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#223957">
+  <title>Second Opinion · Monday</title>
+  <link rel="stylesheet" href="game.css">
+</head>
+<body>
+  <div id="storage-note" role="status" hidden>
+    Progress won’t survive a reload. Keep this tab open to finish.
+    <button type="button" data-action="save">Try saving again</button>
+  </div>
+  <main id="game" aria-label="Second Opinion">
+    <section id="reception" class="screen">
+      <div class="desk">
+        <img class="art" alt="" src="assets/desk.jpg" draggable="false">
+        <div class="monitor-title" aria-hidden="true">SecondOpinion MD</div>
+        <div id="tray"></div>
+      </div>
+      <div id="overlay" hidden></div>
+    </section>
+    <section id="room" class="screen" aria-label="Consultation" hidden>
+      <div class="illustration" aria-hidden="true">
+        <div class="exam-scene">
+          <img class="exam-room" src="assets/exam-room.png" alt="" draggable="false">
+          <!-- Browser masks for the temporary stock portraits. The photographs
+               are stored unchanged. See README.md for credits. -->
+          <svg width="0" height="0" focusable="false">
+            <defs>
+              <clipPath id="nora-outline" clipPathUnits="objectBoundingBox">
+                <path transform="scale(.000833333333 .000555555556)" d="
+                  M 557 376 C 564 326 592 290 629 271 Q 679 247 722 277
+                  C 770 276 795 316 806 393 L 804 404 809 411
+                  C 832 416 816 470 811 481 Q 808 494 797 497
+                  Q 800 517 790 516 L 777 514 Q 772 557 774 581
+                  C 775 602 802 619 828 623 L 835 619 862 623 888 634
+                  Q 939 649 965 669 Q 994 690 1003 744
+                  C 1023 792 1024 848 1032 875 L 1037 930
+                  Q 1040 946 1007 954 C 1006 1040 1000 1126 989 1153
+                  Q 985 1183 950 1209 Q 963 1224 962 1263
+                  Q 977 1268 981 1282 L 993 1289 1003 1305 1011 1339
+                  Q 1013 1349 1001 1356 Q 1018 1394 1000 1422
+                  L 872 1800 H 350 L 291 1490 Q 292 1350 425 1304
+                  L 443 1266 453 1260 466 1241 440 1177 Q 417 1141 421 1119
+                  C 422 1050 430 963 427 920 L 405 916
+                  Q 409 798 427 746 L 436 711 Q 451 682 484 673
+                  C 529 657 568 630 599 622 L 610 624 629 611 618 562
+                  Q 593 548 588 522 Q 575 525 575 505
+                  Q 559 493 554 442 Q 550 423 563 416 L 559 393
+                  Q 554 382 557 376 Z"/>
+              </clipPath>
+              <clipPath id="eli-outline" clipPathUnits="objectBoundingBox">
+                <path transform="scale(.001 .001)" fill-rule="evenodd" d="
+                  M 318 195 C 312 151 301 113 329 80
+                  C 358 36 388 25 418 26 C 473 27 514 64 522 101
+                  Q 531 130 534 164 C 553 142 554 191 550 217
+                  Q 553 245 533 236 L 532 272 545 289 553 290 564 298
+                  L 585 304 Q 613 299 630 323 C 667 334 719 348 732 384
+                  L 742 402 750 439 757 464 767 507 783 580
+                  C 802 664 813 765 799 831 Q 789 890 752 883
+                  L 645 885 Q 610 890 601 872 L 455 861 414 862 388 857
+                  L 274 855 Q 301 881 306 906 Q 309 917 288 910
+                  Q 310 935 284 936 Q 306 973 255 962
+                  C 204 965 111 946 132 852 L 113 808
+                  C 94 789 120 699 150 679 L 171 630
+                  Q 177 604 187 598 L 197 567 204 535 211 505 219 473
+                  L 231 443 243 414 Q 250 390 268 380
+                  L 307 359 Q 337 334 363 325
+                  Q 342 296 336 266 Q 321 277 318 246
+                  L 311 207 Q 305 189 318 195 Z
+                  M 271 732 L 283 708 297 659 321 737 Q 304 730 271 732 Z"/>
+              </clipPath>
+            </defs>
+          </svg>
+          <div class="portrait nora">
+            <img src="assets/nora.jpg" alt="" draggable="false">
+          </div>
+          <div class="portrait eli">
+            <img src="assets/eli.jpg" alt="" draggable="false">
+          </div>
+          <div class="bubble"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <aside id="conversation" aria-label="Conversation transcript"></aside>
+      <div id="dialogue" role="group" aria-label="Consultation"></div>
+    </section>
+    <section id="portal" class="screen" aria-label="Patient chart" hidden></section>
+    <p id="announcement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+    <p id="saved" class="sr-only" role="status"></p>
+    <div id="loading" role="status">
+      <span>Opening the clinic…</span>
+      <form hidden><button class="primary">Try again</button></form>
+      <noscript>Enable JavaScript and WebAssembly to play Second Opinion.</noscript>
+    </div>
+  </main>
+  <dialog id="panel" aria-labelledby="panel-title"></dialog>
+  <script src="runtime.js"></script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+package view
+
+import (
+	"html"
+	"strings"
+	"testing"
+
+	"secondopinion/game"
+)
+
+func TestClinicianScreens(t *testing.T) {
+	v := game.NewShift()
+	act := func(action string, value any) {
+		t.Helper()
+		if !v.Apply(game.Event{Action: action, Value: value, Time: 1}) {
+			t.Fatalf("%s rejected at %s", action, v.Step)
+		}
+	}
+	show := func(name string, want ...string) string {
+		t.Helper()
+		page := html.UnescapeString(HTML(name, v))
+		if Announcement(v.Visit) == "" || strings.Contains(page, "ZgotmplZ") {
+			t.Fatalf("invalid %s at %s", name, v.Step)
+		}
+		for _, text := range want {
+			if !strings.Contains(page, text) {
+				t.Errorf("%s missing %q at %s", name, text, v.Step)
+			}
+		}
+		return page
+	}
+	show("tray", "Nora", "Open file")
+	act("file", nil)
+	if file := show("overlay", "Put file back", "See patient"); strings.Contains(file, "AI") {
+		t.Fatal("appointment mentioned AI before the patient spoke")
+	}
+	act("intro", nil)
+	show("dialogue", v.Patient.Greeting, "Respond")
+	act("opening", nil)
+	show("dialogue", "Choose your response", "count-3", v.Patient.Opening[0].Line)
+	show("conversation", "Pause", v.Patient.Appointment, "Show transcript", `aria-expanded="false"`, `aria-label="Conversation so far" hidden`)
+	act("transcript", nil)
+	show("conversation", "Hide transcript", `aria-expanded="true"`)
+	act("transcript", nil)
+	pause := show("pause", "Shift paused", "Resume visit", "Choose your response", "Text size", "Reduce motion", "Escape")
+	if strings.Contains(pause, "data-action=\"choose\"") || strings.Contains(pause, "restart") {
+		t.Fatal("pause should not offer story actions")
+	}
+	act("choose", 0)
+	show("dialogue", v.Patient.Opening[0].Line, v.Patient.Opening[0].Action, v.Patient.Opening[0].Reply, "Respond")
+	act("followUp", nil)
+	show("dialogue", "count-2")
+	act("choose", 1)
+	show("conversation", v.Patient.FollowUp[1].Reply)
+	show("dialogue", "Read intake")
+	act("intake", nil)
+	initial := show("chart", "Your consultation notes", v.LastReply, "View AI suggestions", "Evidence", "Your impression", "Show transcript", `id="history" hidden`)
+	if strings.Contains(initial, "Suggested diagnosis") || strings.Contains(initial, "AI note") || strings.Contains(initial, v.Patient.Opening[1].Reply) {
+		t.Fatal("chart leaked unrevealed information")
+	}
+	act("diagnosis", nil)
+	first := show("chart", "1 of 2", "Explain your diagnosis", "AI note", "Your response", "Why this treatment?", `aria-expanded="false"`)
+	if strings.Contains(first, "Diagnosis recorded") || strings.Contains(first, v.Patient.Plan[1].Line) {
+		t.Fatal("plan shown before diagnosis")
+	}
+	act("why", 0)
+	act("tab", "transcript")
+	show("evidence", v.LastReply)
+	act("choose", 1)
+	show("chart", "2 of 2", "Explain your plan", "Diagnosis recorded in transcript", v.LastReply, `aria-expanded="true"`, `id="why-1" hidden`)
+	show("pause", "Explain your plan")
+	act("tab", "reference")
+	show("evidence", "NHS guidance")
+	act("choose", 1)
+	show("dialogue", v.Patient.Plan[1].Line, v.LastReply, "Continue", v.Patient.Plan[1].After)
+	show("conversation", v.Patient.Plan[1].After)
+	act("goodbye", nil)
+	goodbye := show("dialogue", v.Patient.Goodbye, "Next file")
+	if strings.Contains(goodbye, v.Patient.Plan[1].Line) {
+		t.Fatal("goodbye repeated the previous exchange")
+	}
+	nora := v.Patient
+	act("complete", nil)
+	show("tray", "Eli", "Monday afternoon", "2:20 p.m.")
+	act("file", nil)
+	show("overlay", "Eli", "See patient")
+	act("intro", nil)
+	show("dialogue", "Morning bell barely audible", "Working normally", "Respond")
+	if room := show("conversation", "Show transcript"); strings.Contains(room, "Nora") {
+		t.Fatal("Eli inherited Nora's visit")
+	}
+	act("opening", nil)
+	act("choose", 2)
+	show("dialogue", "Read intake", "I open up at six")
+	act("intake", nil)
+	show("chart", "M, 47", "Booking note", "6 a.m. to 1 p.m.", "which appointment", "View AI suggestions")
+	act("transcript", nil)
+	show("chart", "Hide transcript", `id="excerpt" hidden`)
+	act("diagnosis", nil)
+	act("tab", "reference")
+	if chart := show("chart", "Earwax build-up", "NHS guidance on earwax", "NICE guidance", "Tuesday at 3:15 p.m."); strings.Contains(chart, "blister") {
+		t.Fatal("Nora's reference persisted")
+	}
+	act("choose", 1)
+	show("chart", v.Patient.Diagnosis[1].Reply, "Explain your plan")
+	act("choose", 1)
+	show("dialogue", "Ear clinic booked", "Tuesday, 8:15 a.m.", "deputy head", "Close visit")
+	act("complete", nil)
+	completed := show("overlay", "Nora", "Eli", "Tuesday, 8:15 a.m.", "Read transcripts", "Start a new session")
+	if strings.Contains(completed, `data-action="new"`) {
+		t.Fatal("the visit can only be cleared from the confirmation dialog")
+	}
+	record := show("record", nora.Greeting, nora.Goodbye, v.Patient.Greeting, v.Patient.Diagnosis[1].Line, v.Patient.Plan[1].Reply)
+	if strings.Count(record, "<details>") != 2 || strings.Contains(record, "<details open") || strings.Contains(record, nora.Plan[0].Reply) || strings.Contains(record, v.Patient.Diagnosis[0].Line) || strings.Contains(record, v.Patient.Plan[0].Reply) {
+		t.Fatal("completed record leaked a different branch")
+	}
+	show("restart", "Keep this shift", "Clear shift and start again")
+	show("recovery", "Try again", "Start a new session")
+}
