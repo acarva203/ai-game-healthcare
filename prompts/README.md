@@ -1,5 +1,7 @@
 # How to run the prompt workflow
 
+> **Archived prototype.** See the [archive index](../ARCHIVE.md) for this version and the [current game](../playable/README.md) for Second Opinion.
+
 These are prompts for a coding/content assistant, not dialogue shown to the player. The runtime narration prompt is the one optional exception.
 
 ## First session

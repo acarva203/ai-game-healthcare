@@ -1,5 +1,7 @@
 # Luis · Friday morning
 
+> **Archived patient draft.** Read the [complete game script](../Second-Opinion-Complete-Script.docx) for the current dialogue, outcomes and review.
+
 *General hospital · Outpatient clinic · Friday, 9:15 a.m.*
 
 ## Before the door opens

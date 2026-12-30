@@ -4,6 +4,8 @@ You’re the clinician in a hospital outpatient clinic. It’s Monday morning. N
 
 The AI suggests a diagnosis and a treatment plan for each patient. You decide what to say. **What changes when you see the AI’s advice before you hear the patient’s story?**
 
+[Play online](https://second-opinion-alpha.vercel.app/) or [read the complete game script](planning/Second-Opinion-Complete-Script.docx). The script contains spoilers for every ending.
+
 ## Play the game
 
 1. [Play Second Opinion online](https://second-opinion-alpha.vercel.app/) or download [Second-Opinion.html](playable/dist/Second-Opinion.html) using **Download raw file**. Open the downloaded file in a current browser. The artwork and Go game are bundled together.
@@ -22,6 +24,22 @@ The AI suggests a diagnosis and a treatment plan for each patient. You decide wh
 | Friday, 9:15 a.m. | Luis, a community centre volunteer | He usually puts the chairs out on Fridays. Today someone brought a chair to him. |
 
 The game runs offline without an account or API key. The patients and AI suggestions are scripted. This is a fictional learning exercise. The optional clinical references open external websites.
+
+## Complete game script
+
+Open the [31-page Word document](planning/Second-Opinion-Complete-Script.docx) on GitHub and select **Download raw file**. Use the linked scene index to jump to a patient, follow one branch or compare outcomes.
+
+| Pages | What’s included |
+|---|---|
+| 1–2 | Scene index, consent and controls |
+| 3–12 | Nora, Eli, Mina and Dev, including all four versions of Mina’s voicemail |
+| 13–17 | Luis’s consultation, callback, three hospital outcomes and follow-up |
+| 18–25 | Independent review findings and all seven closing recommendations |
+| 26–31 | A worked review, the choices that produced it, and end-of-shift controls |
+
+The document captures the dialogue in [the published build](https://github.com/acarva203/ai-game-healthcare/tree/49f41141003dcaa8ddeef87a560bd9dfdaf5bb5e/playable). To change the game, edit the [patient scripts and review logic](playable/game/) and [rebuild the playable file](#build-from-source).
+
+See the [archive](ARCHIVE.md) for earlier patient drafts, paper playtests, sample reviews and the original hospital oversight simulation.
 
 ## Optional results sharing
 
@@ -65,7 +83,7 @@ The [developer guide](playable/README.md) covers the WebAssembly build, [Vercel 
 <details>
 <summary>Case scripts and test coverage · contains spoilers</summary>
 
-The Go tests cover 16 routes through [Nora’s visit](planning/patients/01-nora.md), 12 through [Eli’s](planning/patients/02-eli.md), 16 through [Mina’s](planning/patients/03-mina.md), 12 through [Dev’s](planning/patients/04-dev.md) and 18 through [Luis’s](planning/patients/05-luis.md). They check the review for each of the 663,552 combinations of spoken choices and test saved progress between appointments.
+The Go tests cover 16 routes through [Nora’s visit](playable/game/nora.json), 12 through [Eli’s](playable/game/eli.json), 16 through [Mina’s](playable/game/mina.json), 12 through [Dev’s](playable/game/dev.json) and 18 through [Luis’s](playable/game/luis.json). They check the review for each of the 663,552 combinations of spoken choices and test saved progress between appointments.
 
 How you explain the diagnosis shapes the opening of Mina’s Wednesday message. Your plan determines how she’ll handle Saturday’s market. Together these choices produce four possible voicemails.
 
@@ -84,7 +102,7 @@ Only the two missed chances together lead to the third ending. Reading the sourc
 </details>
 
 <details>
-<summary>Earlier hospital oversight prototype</summary>
+<summary>Archived hospital oversight prototype</summary>
 
 The original Python simulation is still available. Run `python3 -m hospital_game` with Python 3.11 or later. The [original game specification](docs/01-game-spec.md) and [examples](examples/README.md) describe that separate prototype.
 
