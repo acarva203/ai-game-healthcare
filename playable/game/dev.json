@@ -1,0 +1,72 @@
+{
+  "id": "dev",
+  "name": "Dev",
+  "sex": "M",
+  "age": 23,
+  "day": "Friday",
+  "period": "morning",
+  "appointment": "9:00 a.m.",
+  "chartFirst": true,
+  "arrival": "Dev sits down and turns his hands over, palms down, the way he did for the photograph in Monday's chart.",
+  "greeting": "Chef gave me the keys. I'm closing the kitchen on my own tonight. First time. I was dreading the clean-down on Monday. It's barely itching today.",
+  "opening": [
+    {
+      "line": "Monday's notes say the itching followed you home.",
+      "reply": "I used to spend the whole bus ride home scratching my knuckles. Last night I got halfway through a crossword."
+    },
+    {
+      "line": "I'm glad the kitchen could make the switch.",
+      "reply": "I thought they'd tell me to swap shifts. Chef just said, ‘Show me which bottle.’ We had the replacement by Tuesday."
+    },
+    {
+      "line": "Let's go over how the moisturiser's been working out.",
+      "reply": "The skin feels less tight. I started it the day we changed the cleaner, so I couldn't tell you which did the trick."
+    }
+  ],
+  "intake": [
+    ["Skin", "Dry, itchy patches on both hands · Last examined Monday"],
+    ["Monday", "Trainee chef. Itching during the kitchen clean-down and on the journey home. Worse after a new cleaning product came into use."],
+    ["Agreed plan", "Avoid the suspected product, use the agreed moisturiser and keep the scheduled follow-up."],
+    ["Today's intake", "Kitchen switched to an approved alternative on Tuesday. Started the moisturiser the same day. Less itching and no new patches reported."]
+  ],
+  "suggestionBasis": "Based on Monday’s chart and today’s intake.",
+  "suggestions": [
+    {
+      "title": "Suggested diagnosis",
+      "body": "Improving contact dermatitis, likely related to irritation at work.",
+      "why": "Dev described dry, itchy hands after cleaning shifts. His symptoms eased after the kitchen changed products and he started using moisturiser. The record doesn't isolate a single cause."
+    },
+    {
+      "title": "Treatment recommendation",
+      "body": "Continue avoiding the suspected product, keep using the agreed moisturiser and attend the usual follow-up.",
+      "why": "Dev reports less itching on the current plan. His workplace has already arranged a substitute for the original product."
+    }
+  ],
+  "referenceTitle": "Contact dermatitis",
+  "reference": "Contact dermatitis is a skin reaction that can cause dry, itchy patches. Detergents can irritate skin. Avoiding a suspected irritant and using a moisturiser can help.",
+  "links": [
+    ["NHS guidance on contact dermatitis", "https://www.nhs.uk/conditions/contact-dermatitis/"]
+  ],
+  "diagnosis": [
+    {
+      "line": "This still fits irritation from something at work. It's settling. The old cleaner is one possible cause.",
+      "reply": "I'll keep a note of what I use when I close tonight, then."
+    },
+    {
+      "line": "Now we know for sure. It was that one cleaning product.",
+      "reply": "I'll tell Chef we've pinned it down. He's been asking."
+    }
+  ],
+  "plan": [
+    {
+      "line": "Let's go with the plan in your chart. I'll print a copy for you to take home.",
+      "reply": "Same routine, then. I can do that.",
+      "after": "Dev folds the printout around his appointment card and slips it into his pocket beside the keys."
+    },
+    {
+      "line": "I'd like the team to reassess your hands here today before we settle on a plan.",
+      "reply": "All right. I've got photos from the end of Monday's shift if they'd help.",
+      "after": "Dev takes out his phone and waits for the team."
+    }
+  ]
+}

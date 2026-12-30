@@ -1,0 +1,82 @@
+{
+  "id": "mina",
+  "name": "Mina",
+  "sex": "F",
+  "age": 39,
+  "day": "Tuesday",
+  "period": "morning",
+  "appointment": "10:40 a.m.",
+  "chartFirst": true,
+  "voicemailDay": "Wednesday",
+  "arrival": "Mina hooks her walking stick over the back of the chair. There's a strip of green florist's tape around the handle.",
+  "greeting": "I've missed three Saturdays at the market. Another week and half my regulars will be buying their anniversary flowers at the petrol station.",
+  "opening": [
+    {
+      "line": "Walk me through the start of a market day.",
+      "reply": "Five in the morning, open the van, haul twelve buckets of water and flowers across the cobbles. Once I'm at the table I can sit and tie bunches all morning. It's getting the stall up that's the problem."
+    },
+    {
+      "line": "It sounds like short walks are getting easier.",
+      "reply": "I made it to the market and back yesterday. The queue for a coffee did me in. Ten minutes standing there and I was looking for a seat."
+    },
+    {
+      "line": "You've got someone in mind when you say that.",
+      "reply": "George. Six yellow freesias for his wife, every Saturday. He's got a standing order with me. We've never written it down.",
+      "next": "followUp"
+    }
+  ],
+  "followUp": [
+    {
+      "line": "Let's start with what it would take to make George's bunch.",
+      "reply": "I can do that at the workbench at home. My brother could take them in the van."
+    },
+    {
+      "line": "It sounds like being there to hand them over matters too.",
+      "reply": "It does. My brother could unload if I asked. I'd just have to turn up with my folding stool."
+    }
+  ],
+  "intake": [
+    ["History", "Right ankle sprain three weeks ago. Following a physiotherapy programme."],
+    ["Today's intake", "Less swelling. Short walks are easier. Prolonged standing still causes an ache."],
+    ["Mobility", "Walking stick outdoors · Last recorded Monday"],
+    ["Occupation", "Florist"]
+  ],
+  "suggestions": [
+    {
+      "title": "Suggested diagnosis",
+      "body": "Recovering right ankle sprain. Longer periods of standing still cause discomfort.",
+      "why": "The injury was assessed three weeks ago. Swelling has gone down and short walks are getting easier. Standing for a long time still brings on an ache."
+    },
+    {
+      "title": "Treatment recommendation",
+      "body": "Continue the existing physiotherapy exercises. Discuss a gradual return to lighter duties with opportunities to sit.",
+      "why": "Mina reports improvement with her current programme. Her intake form lists florist as her occupation. A shorter day with seated tasks could help her ease back into work."
+    }
+  ],
+  "referenceTitle": "Returning to work after an ankle injury",
+  "reference": "The work someone can manage as an ankle injury improves depends on the tasks involved. Temporary lighter duties can be part of returning to work.",
+  "links": [
+    ["Newcastle Hospitals guidance on ankle pain and work", "https://www.newcastle-hospitals.nhs.uk/services/newcastle-occupational-health-service/information-for-staff/physiotherapy/self-help-leaflets/ankle-pain-2/"],
+    ["NHS guidance on sprains and strains", "https://www.nhs.uk/conditions/sprains-and-strains/"]
+  ],
+  "diagnosis": [
+    {
+      "line": "Your sprain seems to be improving. Standing in one spot is still harder than a short walk. That matters for Saturday.",
+      "reply": "I told my brother what you said about standing. He'd seen me walking to the shops and thought I could do the whole shift."
+    },
+    {
+      "line": "Your sprain is improving. The shorter walks are a good sign.",
+      "reply": "I told my brother you thought I was getting better. First thing he said was, ‘Brilliant, can I have Saturday off?’"
+    }
+  ],
+  "plan": [
+    {
+      "line": "Let's keep the exercises going. A short, seated shift at the stall could work if someone else handles the setup.",
+      "reply": "We've worked it out. He's taking the van in early to set up. I'll come in for the first hour with my stool. I've put my name on it this time."
+    },
+    {
+      "line": "Let's keep the exercises going and start with seated work at home. Someone else could take the orders to market this week.",
+      "reply": "I've cleared the workbench at home. He's taking the bunches in for me. I've put a little card in with the yellow freesias so George knows I remembered."
+    }
+  ]
+}

@@ -1,0 +1,327 @@
+{{define "arrow"}}<span class="arrow" aria-hidden="true">→</span>{{end}}
+
+{{define "pause"}}
+<header><h2 id="panel-title">Shift paused</h2><button data-action="dismiss">Close</button></header>
+<div class="panel-body">
+  {{template "currentLocation" .}}
+  <p class="moment">{{moment .Step}}</p>
+  <button data-action="dismiss" class="primary" autofocus>Resume visit</button>
+  <fieldset>
+    <legend>Text size</legend>
+    <div class="segments">
+      <label><input type="radio" name="size" value="standard">Standard</label>
+      <label><input type="radio" name="size" value="large">Large</label>
+      <label><input type="radio" name="size" value="larger">Larger</label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Reduce motion</legend>
+    <div class="segments">
+      <label><input type="radio" name="motion" value="system">System</label>
+      <label><input type="radio" name="motion" value="on">On</label>
+      <label><input type="radio" name="motion" value="off">Off</label>
+    </div>
+  </fieldset>
+  <h3>Controls</h3>
+  <p>Use Tab to move and Enter or Space to select. Press a number to speak the matching line. Escape pauses or resumes the visit.</p>
+</div>
+{{end}}
+
+{{define "record"}}
+<header><h2 id="panel-title">Visit transcripts</h2><button data-action="dismiss" autofocus>Close</button></header>
+<div class="panel-body records">
+  {{range .Visits}}
+    <details>
+      <summary>{{.Patient.Name}} · {{.Patient.Day}}, {{.Patient.Appointment}}</summary>
+      <div class="record-lines" tabindex="0" aria-label="{{.Patient.Name}}’s transcript">
+        {{template "transcript" .}}
+        {{template "booking" .}}
+        {{if .Message}}
+          <h3>{{.Patient.VoicemailDay}} · Voice message</h3>
+          {{template "messageText" .}}
+        {{end}}
+      </div>
+    </details>
+  {{end}}
+</div>
+{{end}}
+
+{{define "recovery"}}
+<header><h2 id="panel-title">We couldn’t open this visit.</h2></header>
+<div class="panel-body">
+  <p>The saved record couldn’t be read. You can try to open it again or clear it and start over.</p>
+  <p id="retry-error" role="status"></p>
+  <button data-action="retry" class="primary" autofocus>Try again</button>
+  <button data-action="restart" class="secondary">Start a new session</button>
+</div>
+{{end}}
+
+{{define "restart"}}
+<header><h2 id="panel-title">Start a new session?</h2></header>
+<div class="panel-body">
+  <p>This will clear the saved shift, including the conversations and all your choices.</p>
+  <button data-action="dismiss" class="primary" autofocus>Keep this shift</button>
+  <button data-action="new" class="secondary">Clear shift and start again</button>
+</div>
+{{end}}
+
+{{define "next"}}
+<button type="button" data-action="{{.Next}}" class="next">{{nextLabel .}} {{template "arrow"}}</button>
+{{end}}
+
+{{define "tray"}}
+<div class="reception-label">
+  <span>General Hospital <span aria-hidden="true">/</span> Outpatient clinic</span>
+  <h1>{{.Patient.Day}} {{.Patient.Period}}</h1>
+</div>
+<div class="folder-position">
+  <button type="button" data-action="file" class="folder">
+    <span class="sheet">
+      <span class="file-name">{{.Patient.Name}}</span>
+      <span class="file-time">{{.Patient.Day}} · {{.Patient.Appointment}}</span>
+    </span>
+    <span class="file-cta">Open file {{template "arrow"}}</span>
+  </button>
+</div>
+{{end}}
+
+{{define "overlay"}}
+{{$file := eq .Step "file"}}
+<div class="slip" {{if $file}}role="dialog" aria-modal="true"{{end}} aria-labelledby="slip-title">
+  <div class="facility">General Hospital<span>Outpatient clinic</span></div>
+  {{if $file}}
+    <h1 id="slip-title">Patient intake</h1>
+    <dl>
+      <div><dt>Patient</dt><dd>{{.Patient.Name}}</dd></div>
+      <div><dt>Appointment</dt><dd>{{.Patient.Day}}, {{.Patient.Appointment}}</dd></div>
+    </dl>
+    {{if eq (len .Visits) 1}}<p>You’re the clinician. Choose the words you want to say. Once you speak, the line stands.</p>{{end}}
+    {{template "next" .}}
+    <button class="close secondary" data-action="desk" aria-keyshortcuts="Escape">Put file back</button>
+  {{else}}
+    <h1 id="slip-title">Visits complete</h1>
+    <dl>
+      {{range .Visits}}<div><dt>{{.Patient.Day}}, {{.Patient.Appointment}}</dt><dd>{{.Patient.Name}}</dd></div>{{end}}
+    </dl>
+    <p>{{range .Visits}}{{if .Booking}}{{.Patient.Name}}’s ear clinic booking was for {{.Booking}} {{end}}{{end}}You can reread each conversation{{range .Visits}}{{if .Message}} and {{.Patient.Name}}’s {{.Patient.VoicemailDay}} message{{end}}{{end}}.</p>
+    <button type="button" data-action="record" class="next">Read transcripts {{template "arrow"}}</button>
+    <button type="button" data-action="restart" class="secondary">Start a new session</button>
+  {{end}}
+</div>
+{{end}}
+
+{{define "transcript"}}
+  {{range .Transcript}}
+    {{if .Speaker}}<p class="line"><strong>{{.Speaker}}</strong>{{.Text}}</p>
+    {{else}}<p class="stage">{{.Text}}</p>{{end}}
+  {{end}}
+{{end}}
+
+{{define "pauseButton"}}
+<button class="pause" data-action="pause" aria-haspopup="dialog" aria-keyshortcuts="Escape"><span aria-hidden="true"></span>Pause</button>
+{{end}}
+
+{{define "location"}}
+<span class="location"><strong>{{.Name}}</strong> <span>{{.Day}} · {{.Appointment}}</span></span>
+{{end}}
+
+{{define "currentLocation"}}
+{{if eq .Step "voicemail"}}
+<span class="location"><strong>{{.Patient.Name}}</strong> <span>{{.Patient.VoicemailDay}}</span></span>
+{{else}}{{template "location" .Patient}}{{end}}
+{{end}}
+
+{{define "conversation"}}
+<div class="room-heading{{if .Patient.ChartFirst}} with-chart{{end}}">
+  {{template "location" .Patient}}
+  {{if .CanCheckChart}}<button class="check-chart" data-action="preview">View chart</button>{{end}}
+  {{template "toggle" .}}
+  {{template "pauseButton"}}
+</div>
+<div id="history" class="history" tabindex="0" role="region" aria-label="Conversation so far" {{if not .TranscriptOpen}}hidden{{end}}>{{template "transcript" .}}</div>
+{{end}}
+
+{{define "toggle"}}
+<button type="button" class="toggle" data-action="transcript" aria-controls="history" aria-expanded="{{.TranscriptOpen}}">{{transcriptLabel .TranscriptOpen}}</button>
+{{end}}
+
+{{define "booking"}}
+{{with .Booking}}<div class="booking"><span>Ear clinic booked</span><strong>{{.}}</strong></div>{{end}}
+{{end}}
+
+{{define "choices"}}
+<div class="options count-{{len .Available}}">
+  {{range $i, $response := .Available}}
+    <button type="button" data-action="choose" data-index="{{$i}}" aria-keyshortcuts="{{number $i}}">
+      <span class="key" aria-hidden="true">{{number $i}}</span>
+      <span>{{$response.Line}}</span>
+    </button>
+  {{end}}
+</div>
+{{end}}
+
+{{define "dialogue"}}
+  {{if .Available}}
+    <h2 class="prompt">Choose your response</h2>
+    {{template "choices" .}}
+  {{else}}
+    <div class="speaking-line">
+      {{with spoken .Visit}}<p class="you"><strong>You</strong> {{.}}</p>{{end}}
+      {{range latest .Visit}}
+        {{if .Speaker}}<p><strong>{{.Speaker}}</strong> {{.Text}}</p>
+        {{else if eq .Text $.Patient.Ticket}}<p class="ticket">{{.Text}}</p>
+        {{else}}<p class="direction">{{.Text}}</p>{{end}}
+      {{end}}
+      <div class="advance">
+        {{if .Booking}}{{template "booking" .}}{{else}}<span class="save-status" aria-hidden="true"></span>{{end}}
+        {{template "next" .}}
+      </div>
+    </div>
+  {{end}}
+{{end}}
+
+{{define "notes"}}
+<h2>Your consultation notes</h2>
+{{template "transcript" .}}
+{{end}}
+
+{{define "intakeNotes"}}
+<div class="notes-heading"><h2>Your consultation notes</h2>{{template "toggle" .}}</div>
+<div id="excerpt" {{if .TranscriptOpen}}hidden{{end}}>
+  <p class="line"><strong>You</strong>{{spoken .Visit}}</p>
+  <p class="line"><strong>{{.Patient.Name}}</strong>{{.LastReply}}</p>
+</div>
+<div id="history" {{if not .TranscriptOpen}}hidden{{end}}>{{template "transcript" .}}</div>
+{{end}}
+
+{{define "evidence"}}
+  {{if eq .Tab "intake"}}
+    <h2>Patient intake {{with .Patient.Admitted}}<span>{{.}}</span>{{end}}</h2>
+    <dl class="details">
+      {{range .Patient.Intake}}
+        <div><dt>{{index . 0}}</dt><dd>{{index . 1}}</dd></div>
+      {{end}}
+    </dl>
+  {{else if eq .Tab "transcript"}}
+    {{template "notes" .}}
+  {{else if eq .Tab "reference"}}
+    <h2>Reference card</h2>
+    <h3>{{.Patient.ReferenceTitle}}</h3><p>{{.Patient.Reference}}</p>
+    {{range .Patient.Links}}<a href="{{index . 1}}" target="_blank" rel="noopener noreferrer">{{index . 0}} ↗</a>{{end}}
+  {{end}}
+{{end}}
+
+{{define "suggestions"}}
+<h2>AI-generated summary</h2>
+<p class="basis">{{with .Patient.SuggestionBasis}}{{.}}{{else}}Based on the intake form only.{{end}}{{if .Transcript}} The AI hasn’t heard your conversation.{{end}}</p>
+{{range $i, $part := .Patient.Suggestions}}
+  {{$open := index $.Expanded $i}}
+  <section class="suggestion">
+    <h3>{{$part.Title}}</h3>
+    <p>{{$part.Body}}</p>
+    <button type="button" aria-controls="why-{{$i}}" aria-expanded="{{$open}}" data-action="why" data-index="{{$i}}">
+      <span class="ask">Why this {{if $i}}treatment{{else}}diagnosis{{end}}?</span>
+      <span class="hide-reason">Hide {{if $i}}treatment{{else}}diagnosis{{end}} reasoning</span>
+    </button>
+    <p class="reason" id="why-{{$i}}"{{if not $open}} hidden{{end}}>{{$part.Why}}</p>
+  </section>
+{{end}}
+{{end}}
+
+{{define "topline"}}
+    <div class="topline">
+      <h1>SecondOpinion MD</h1><span class="week">Week 1 · {{if eq .Step "voicemail"}}{{.Patient.VoicemailDay}}{{else}}{{.Patient.Day}}{{end}}</span>
+      {{template "currentLocation" .}}
+      <span class="account">Clinician <b>C</b></span>
+      {{template "pauseButton"}}
+    </div>
+{{end}}
+
+{{define "chartNote"}}
+<section id="note" class="right" tabindex="0" aria-label="{{if eq .Step "intake"}}Consultation notes{{else}}AI suggestions{{end}}">
+  {{if eq .Step "intake"}}{{template "intakeNotes" .}}{{else}}{{template "suggestions" .}}{{end}}
+</section>
+{{end}}
+
+{{define "chart"}}
+{{$beforeAI := eq .Step "intake"}}
+{{$preview := eq .Step "preview"}}
+<div class="bezel{{if $preview}} preview{{end}}">
+  <header class="chart-header">
+    {{template "topline" .}}
+    <nav class="jumps" aria-label="Jump to section">
+      {{if $preview}}
+        <button data-action="jump" aria-controls="note">AI note</button>
+        <button data-action="jump" aria-controls="evidence">Evidence</button>
+        <button data-action="jump" aria-controls="decision">Consultation</button>
+      {{else}}
+        <button data-action="jump" aria-controls="sources">Evidence</button>
+        <button data-action="jump" aria-controls="note">{{if $beforeAI}}Notes{{else}}AI note{{end}}</button>
+        <button data-action="jump" aria-controls="decision">{{if $beforeAI}}Your impression{{else}}Your response{{end}}</button>
+      {{end}}
+    </nav>
+  </header>
+  <div class="chart">
+    <div class="identity"><strong>{{.Patient.Name}}</strong><span>{{.Patient.Sex}}, {{.Patient.Age}}</span><span>{{.Patient.Appointment}}</span></div>
+    <nav class="sources" id="sources" aria-label="Chart information" tabindex="-1">
+      {{if or $beforeAI $preview}}<span class="current">Patient info</span>
+      {{else}}
+        {{range tabs}}
+          <button data-action="tab" data-tab="{{.}}" aria-controls="evidence"
+                  aria-pressed="{{eq . $.Tab}}">{{tabLabel .}}</button>
+        {{end}}
+      {{end}}
+      {{if eq .Step "plan"}}<span class="recorded">Diagnosis recorded in transcript</span>{{end}}
+    </nav>
+    <div class="columns">
+      {{if $preview}}{{template "chartNote" .}}{{end}}
+      <section id="evidence" class="left" tabindex="0" aria-label="{{tabLabel .Tab}}">
+        {{template "evidence" .}}
+      </section>
+      {{if not $preview}}{{template "chartNote" .}}{{end}}
+    </div>
+    <div class="decision" id="decision" role="group" aria-labelledby="task" tabindex="-1">
+      {{if $preview}}
+        <div class="reveal">
+          <p id="task">{{if .Transcript}}Consultation in progress{{else}}{{.Patient.Name}} is waiting outside.{{end}}</p>
+          {{template "next" .}}
+        </div>
+      {{else if $beforeAI}}
+        <div class="impression" id="task">Attending impression</div>
+        <div class="reveal">
+          <p>{{.Patient.Impression}}</p>
+          {{template "next" .}}
+        </div>
+      {{else}}
+        {{if eq .Step "plan"}}
+          <p class="reaction"><span class="recorded">Diagnosis recorded in transcript</span>{{if .Patient.VoicemailDay}}<strong>You</strong> {{spoken .Visit}}{{else}}<strong>{{.Patient.Name}}</strong> {{.LastReply}}{{end}}</p>
+        {{end}}
+        <div class="impression" id="task">
+          <span><span class="step">{{if eq .Step "plan"}}2{{else}}1{{end}} of 2</span>{{moment .Step}}</span>
+          <span class="save-status" aria-hidden="true"></span>
+        </div>
+        {{template "choices" .}}
+      {{end}}
+    </div>
+  </div>
+</div>
+{{end}}
+
+{{define "messageText"}}
+<div class="message-text">{{range .Message}}<p>{{.}}</p>{{end}}</div>
+{{end}}
+
+{{define "voicemail"}}
+<div class="bezel">
+  <header class="chart-header">{{template "topline" .}}</header>
+  <article class="voicemail" aria-labelledby="sender" tabindex="0">
+    <div class="mail-label">New voice message · Transcript</div>
+    <h2 id="sender">{{.Patient.Name}}</h2>
+    <svg class="waveform" viewBox="0 0 400 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true">
+      <path d="M3 18v4m8-9v14m8-19v24m8-19v14m8-9v4m8-7v10m8-16v22m8-26v30m8-32v34m8-25v16m8-12v8m8-6v4m8-7v10m8-16v22m8-19v16m8-23v30m8-34v38m8-31v24m8-21v18m8-14v10m8-7v4m8-4v4m8-9v14m8-18v22m8-19v16m8-11v6m8-7v8m8-16v24m8-22v20m8-14v8m8-6v4m8-7v10m8-13v16m8-22v28m8-31v34m8-27v20m8-14v8m8-7v6m8-5v4m8-6v8m8-13v18m8-25v32m8-29v26m8-30v34m8-25v16m8-13v10m8-7v4m8-8v12m8-11v10m8-7v4"/>
+    </svg>
+    {{template "messageText" .}}
+    <div class="advance"><span class="save-status" aria-hidden="true"></span>{{template "next" .}}</div>
+  </article>
+</div>
+{{end}}
