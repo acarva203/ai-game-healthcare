@@ -164,6 +164,26 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 .slip button { flex: none; }
 .slip dl + .next { margin-top: auto; }
 .slip .secondary { align-self: center; margin-top: .45em; font-size: .88em; }
+.slip.consent {
+  width: min(92%, 33em); min-height: 0; padding: 2em 2.2em;
+}
+.consent h1 { margin: 1em 0 .5em; font-size: 1.65em; line-height: 1.14; }
+.consent p { margin: 0 0 1em; padding: 0; font-size: .96em; }
+.consent details { font-size: .9em; color: var(--navy); }
+.consent summary {
+  cursor: pointer; font-weight: 550; padding-block: .6em;
+  border-block: 1px solid var(--line);
+}
+.consent details[open] summary { margin-bottom: .85em; }
+.consent-actions { display: flex; flex-wrap: wrap; gap: .65em; margin-top: 1.4em; }
+.consent-actions button { flex: 1 1 12em; padding-inline: .65em; font-size: .94em; }
+.result-status {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: .2em; color: var(--navy); margin-top: .65em; font-size: .82em; text-align: center;
+}
+.result-status .secondary { margin-top: 0; font-size: 1em; }
+#share-preference { margin-top: 1em; }
+#share-preference button { padding-inline: 0; }
 
 /* Both turns share the portrait, room and transcript. */
 #room {
@@ -507,6 +527,8 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
   .file-time { font-size: 3.35cqw; }
   .file-cta { font-size: 3.8cqw; }
   .slip { width: min(89%,440px); height: auto; min-height: 0; padding: 28px; }
+  .slip.consent { padding: 1.5em; }
+  .consent h1 { font-size: 1.5em; }
   .slip dl div { gap: .45em; flex-wrap: wrap; }
   .slip .next { width: 100%; }
   #room {

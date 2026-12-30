@@ -6,6 +6,11 @@
   {{template "currentLocation" .}}
   <p class="moment">{{moment .Step}}</p>
   <button data-action="dismiss" class="primary" autofocus>Resume visit</button>
+  <div id="share-preference" hidden>
+    <h3>Anonymous results</h3>
+    <div role="status">Your results will be shared when you close the last chart.</div>
+    <button data-action="withdraw" class="secondary">Turn off sharing for this shift</button>
+  </div>
   <fieldset>
     <legend>Text size</legend>
     <div class="segments">
@@ -59,7 +64,7 @@
 {{define "restart"}}
 <header><h2 id="panel-title">Start a new session?</h2></header>
 <div class="panel-body">
-  <p>This will clear the saved shift, including the conversations and all your choices.</p>
+  <p>This clears the saved shift in this tab, including all conversations and choices. Results already shared stay anonymous and can’t be withdrawn here.</p>
   <button data-action="dismiss" class="primary" autofocus>Keep this shift</button>
   <button data-action="new" class="secondary">Clear shift and start again</button>
 </div>
@@ -67,6 +72,27 @@
 
 {{define "next"}}
 <button type="button" data-action="{{.Next}}" class="next">{{nextLabel .}} {{template "arrow"}}</button>
+{{end}}
+
+{{define "consent"}}
+<div class="slip consent" role="group" aria-labelledby="slip-title" tabindex="-1">
+  <div class="facility">Second Opinion<span>General Hospital · Outpatient clinic</span></div>
+  <h1 id="slip-title">Share anonymous results?</h1>
+  <p>You’ll see five patients and get a private performance review. You can play the full shift either way.</p>
+  <div id="sharing-info">
+    <p>Sharing helps the game team improve the cases. When you close the last chart, we’ll send your choices, decision times, evidence checks, outcome and review topic to Supabase.</p>
+    <details>
+      <summary>What stays private?</summary>
+      <p>We don’t send your name, contact details or transcripts. A random code prevents duplicate submissions for this shift. Hosting providers may keep technical logs such as IP addresses.</p>
+      <p>You can turn sharing off in Pause before closing the last chart. Once sent, you can’t withdraw results from the game.</p>
+    </details>
+  </div>
+  <p id="sharing-unavailable" hidden>Sharing is unavailable in this build. Your choices stay in this tab.</p>
+  <div class="consent-actions">
+    <button type="button" data-action="local" class="primary">Play without sharing</button>
+    <button type="button" data-action="share" class="primary">Share and play</button>
+  </div>
+</div>
 {{end}}
 
 {{define "tray"}}
@@ -115,6 +141,12 @@
     <button type="button" data-action="review" class="next">Reread review {{template "arrow"}}</button>
     <button type="button" data-action="record" class="secondary">Read transcripts</button>
     <button type="button" data-action="restart" class="secondary">Start a new session</button>
+  {{end}}
+  {{if not $file}}
+    <div class="result-status">
+      <span id="result-message" role="status"></span>
+      <button type="button" class="secondary" data-action="retry-share" hidden>Retry sharing</button>
+    </div>
   {{end}}
 </div>
 {{end}}

@@ -229,16 +229,29 @@ func checkLuisRoutes(t *testing.T, afterDev *Shift) {
 
 func TestCompletedShift(t *testing.T) {
 	s := NewShift()
+	if s.Results() != nil {
+		t.Fatal("empty shift generated results")
+	}
 	play(t, s, "file", "intro", "opening", 1, "intake", "diagnosis", 0, 1, "goodbye", "complete",
 		"file", "intro", "opening", 2, "intake", "diagnosis", 0, 0, "complete",
 		"file", "preview", "intro", "opening", 0, "diagnosis", 1, 0, "complete",
 		"file", "preview", "intro", "opening", 2, "diagnosis", 0, 0, "complete")
-	for _, path := range [][]any{{1}, {0, "callback", "source", 0}, {0, "callback", 1}} {
+	for index, path := range [][]any{{1}, {0, "callback", "source", 0}, {0, "callback", 1}} {
 		run := checkpoint(t, s)
 		play(t, run, "file", "preview", "intro", "opening", 2, "diagnosis", 1)
 		play(t, run, path...)
-		play(t, run, "handover", "returnVisit", "goodbye", "complete")
+		play(t, run, "handover", "returnVisit", "goodbye")
+		if run.Results() != nil {
+			t.Fatal("summary generated before the last chart closed")
+		}
+		play(t, run, "complete")
 		run = checkpoint(t, run)
+		summary := run.Results()
+		want := []string{"immediate_assessment", "amputation", "callback_rescue"}[index]
+		if summary == nil || len(summary.Visits) != 5 || summary.Outcome != want || summary.Visits["luis"].Callback != index ||
+			summary.Visits["luis"].Source != []int{0, 1, 0}[index] || summary.Habit != []string{"compare_accounts", "verify_source", "act_before_discharge"}[index] {
+			t.Fatalf("invalid completed summary for route %d: %+v", index, summary)
+		}
 		if len(run.Visits()) != 5 || !reflect.DeepEqual(s.previous, run.previous) {
 			t.Fatal("lost earlier visits after closing the chart")
 		}
@@ -250,7 +263,13 @@ func TestCompletedShift(t *testing.T) {
 				t.Fatalf("reading %s changed the completed record or lost the page", action)
 			}
 		}
+		if !reflect.DeepEqual(summary, run.Results()) {
+			t.Fatal("review navigation changed shared choices")
+		}
 		play(t, run, "new")
+		if run.Results() != nil {
+			t.Fatal("previous results survived restart")
+		}
 		if !reflect.DeepEqual(run, NewShift()) {
 			t.Fatal("restart did not clear all five visits")
 		}

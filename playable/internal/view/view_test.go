@@ -29,6 +29,12 @@ func TestClinicianScreens(t *testing.T) {
 		}
 		return page
 	}
+	consent := show("consent", "Play without sharing", "Share and play", "close the last chart", "Supabase")
+	for _, hidden := range []string{"Nora", "AI", "autofocus", `class="next"`, `data-action="file"`} {
+		if strings.Contains(consent, hidden) {
+			t.Fatalf("unexpected %q on consent screen", hidden)
+		}
+	}
 	show("tray", "Nora", "Open file")
 	act("file", nil)
 	if file := show("overlay", "Put file back", "See patient"); strings.Contains(file, "AI") {
@@ -248,8 +254,8 @@ func TestClinicianScreens(t *testing.T) {
 		t.Fatal("the report must wait for Luis’s final line and a closed chart")
 	}
 	act("complete", nil)
-	closed := show("overlay", "Chart closed", "Read your review")
-	if strings.Count(closed, "<button") != 1 || strings.Contains(closed, "amputated") {
+	closed := show("overlay", "Chart closed", "Read your review", `data-action="retry-share" hidden`)
+	if strings.Count(closed, "<button") != 2 || strings.Contains(closed, "amputated") {
 		t.Fatal("closing the chart should offer just the independent review")
 	}
 	act("review", nil)

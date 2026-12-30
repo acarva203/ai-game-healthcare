@@ -6,8 +6,8 @@ The AI suggests a diagnosis and a treatment plan for each patient. You decide wh
 
 ## Play the game
 
-1. Open [Second-Opinion.html](playable/dist/Second-Opinion.html) on GitHub and choose **Download raw file**. Open the downloaded file in a current browser. The artwork and Go game are bundled together.
-2. Select **Nora’s file** on the desk. Choose **See patient**, then **Respond**. Selecting a line speaks it immediately.
+1. [Play Second Opinion online](https://second-opinion-alpha.vercel.app/) or download [Second-Opinion.html](playable/dist/Second-Opinion.html) using **Download raw file**. Open the downloaded file in a current browser. The artwork and Go game are bundled together.
+2. Choose **Play without sharing** or **Share and play**. Then select **Nora’s file** on the desk. Choose **See patient**, then **Respond**. Selecting a line speaks it immediately.
 3. For Nora and Eli, choose **Read intake**, then **View AI suggestions** when you’re ready. Open either **Why** explanation if you want it. Explain your diagnosis and plan separately.
 4. Choose **Next file** after Nora and again after Eli. For Mina, **Open chart** shows both suggestions right away. Select **Invite Mina in**, listen to her story and respond. Then choose **Return to chart** to explain your diagnosis and plan.
 5. Read Mina’s Wednesday voicemail and choose **Next file**. On Friday, see Dev first, then choose **Next file** for Luis. Both charts show the AI’s suggestions before you invite the patient in. Hear each patient’s reply to your diagnosis before choosing a plan.
@@ -22,6 +22,14 @@ The AI suggests a diagnosis and a treatment plan for each patient. You decide wh
 | Friday, 9:15 a.m. | Luis, a community centre volunteer | He usually puts the chairs out on Fridays. Today someone brought a chair to him. |
 
 The game runs offline without an account or API key. The patients and AI suggestions are scripted. This is a fictional learning exercise. The optional clinical references open external websites.
+
+## Optional results sharing
+
+Both choices give you all five visits and the same independent review. **Play without sharing** keeps your play data in the tab. If you opt in, you can still choose **Pause → Turn off sharing for this shift** before closing the last chart. Starting a new session asks again. Older saves stay local.
+
+After **Close chart** for Luis, a consenting shift sends one anonymous summary to the game team’s Supabase database. It contains response numbers, elapsed decision times, counts of evidence and AI explanation checks, the outcome and the review topic. A random code prevents duplicate submissions for that shift. The game sends no names, contact details, transcripts, precise timestamps or persistent player IDs. Hosting providers may keep technical logs such as IP addresses.
+
+Sharing needs a connection. If the receipt is missing, continue to your review or choose **Retry sharing**. Clearing the tab won’t remove a result already sent. See the [Supabase guide](supabase/README.md) for fields, access controls and example queries.
 
 ## Independent performance review
 
@@ -52,7 +60,7 @@ go run .
 
 Open `playable/dist/Second-Opinion.html`. To run a local preview, use `go run . -serve 8620` from `playable/` and visit [the local game](http://127.0.0.1:8620/).
 
-The [developer guide](playable/README.md) covers the WebAssembly build, review logic, tests and artwork credits.
+The [developer guide](playable/README.md) covers the WebAssembly build, [Vercel deployment](playable/README.md#deploy-on-vercel), review logic, tests and artwork credits.
 
 <details>
 <summary>Case scripts and test coverage · contains spoilers</summary>

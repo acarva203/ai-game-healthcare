@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"secondopinion/game"
+	"secondopinion/internal/results"
 	"secondopinion/internal/view"
 )
 
@@ -19,6 +20,8 @@ var (
 
 type app struct {
 	shift       *game.Shift
+	destination results.Destination
+	sharing     sharing
 	lastTap     tap
 	panel       string
 	returnFocus js.Value
@@ -88,7 +91,16 @@ func (a *app) activate(button js.Value) {
 		}
 		return
 	}
+	if a.sharing.State == "" && e.Action != "save" {
+		a.chooseSharing(e.Action)
+		return
+	}
 	switch e.Action {
+	case "retry-share":
+		if a.sharing.State == failed {
+			a.sendResults()
+		}
+		return
 	case "pause", "record", "restart":
 		a.openPanel(e.Action, button)
 		return
@@ -125,7 +137,11 @@ func (a *app) activate(button js.Value) {
 	} else {
 		a.render(true)
 	}
-	a.save(e.Action == "choose")
+	if e.Action == "complete" && a.shift.Step == game.Complete && a.sharing.State == optedIn {
+		a.sendResults()
+	} else {
+		a.save(e.Action == "choose")
+	}
 }
 
 func (a *app) keydown(event js.Value) {
@@ -180,7 +196,8 @@ func (a *app) keydown(event js.Value) {
 }
 
 func main() {
-	a := &app{shift: game.NewShift()}
+	config := query("#results-config").Get("dataset")
+	a := &app{shift: game.NewShift(), destination: results.Destination{URL: config.Get("url").String(), Key: config.Get("key").String()}}
 	window.Get("history").Set("scrollRestoration", "manual")
 	root := query("#game")
 	on(root, "pointermove", func(event js.Value) {
@@ -306,6 +323,10 @@ func (a *app) render(moveFocus bool) {
 	case game.Reviewed:
 		title = "Visits complete"
 	}
+	consent := a.sharing.State == ""
+	if consent {
+		title = "Before your shift"
+	}
 	document.Set("title", "Second Opinion · "+title)
 	// Keep the illustrated scenes loaded. Clear the controls on the
 	// previous screen so they cannot receive focus or trigger an old action.
@@ -327,13 +348,20 @@ func (a *app) render(moveFocus bool) {
 	case "review":
 		screen.Set("innerHTML", view.HTML("review", v))
 	case "reception":
-		desk := v.Step == game.Desk
+		desk := v.Step == game.Desk && !consent
 		query("#tray").Set("hidden", !desk)
 		query("#overlay").Set("hidden", desk)
-		if desk {
+		if consent {
+			query("#overlay").Set("innerHTML", view.HTML("consent", v))
+			enabled := a.destination.Enabled()
+			query("#sharing-info").Set("hidden", !enabled)
+			query("#sharing-unavailable").Set("hidden", enabled)
+			query(`[data-action="share"]`).Set("hidden", !enabled)
+		} else if desk {
 			query("#tray").Set("innerHTML", view.HTML("tray", v))
 		} else {
 			query("#overlay").Set("innerHTML", view.HTML("overlay", v))
+			a.showSharing()
 		}
 	case "room":
 		screen.Call("setAttribute", "aria-label", "Consultation with "+v.Patient.Name)
@@ -374,5 +402,9 @@ func (a *app) render(moveFocus bool) {
 			jumpTo(query("#decision"))
 		}
 	}
-	query("#announcement").Set("textContent", view.Announcement(v))
+	if consent {
+		query("#announcement").Set("textContent", "Choose whether to share results before your shift.")
+	} else {
+		query("#announcement").Set("textContent", view.Announcement(v))
+	}
 }

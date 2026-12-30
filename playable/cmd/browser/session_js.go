@@ -60,7 +60,7 @@ func (a *app) start() {
 	var err error
 	shift := game.NewShift()
 	if record.Type() == js.TypeString {
-		shift, err = game.RestoreShift([]byte(record.String()))
+		shift, err = a.restoreSession([]byte(record.String()))
 	}
 	if err != nil || (!available && a.panel == "recovery") {
 		if a.panel == "recovery" {
@@ -198,7 +198,7 @@ func (a *app) savePreferences() {
 }
 
 func (a *app) save(feedback bool) {
-	data, err := a.shift.Save()
+	data, err := a.saveSession()
 	ok := err == nil && withStorage(func(s js.Value) {
 		s.Call("removeItem", placeKey)
 		s.Call("setItem", saveKey, string(data))

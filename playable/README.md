@@ -4,7 +4,7 @@ Download [the standalone version](dist/Second-Opinion.html) and open it in a bro
 
 ## Play
 
-On Monday, meet Nora at 8:15 a.m. and Eli at 2:20 p.m. Both patients speak before the AI appears. After Eli receives his booking card, **Next file** brings you to Tuesday’s appointment with Mina. The suggestions and explanations are scripted for these fictional consultations.
+Before Nora, choose **Play without sharing** or **Share and play**. On Monday, meet Nora at 8:15 a.m. and Eli at 2:20 p.m. Both patients speak before the AI appears. After Eli receives his booking card, **Next file** brings you to Tuesday’s appointment with Mina. The suggestions and explanations are scripted for these fictional consultations.
 
 - Use a mouse, touch, or **Tab** and **Enter**. Press **1**, **2** or **3** to speak a numbered line. **Escape** puts the file back before the consultation.
 - In the room or chart, choose **Pause** or press **Escape**. You can adjust text size or reduce motion. **Resume visit** returns to the same decision. You can also press **Escape** to resume.
@@ -16,7 +16,7 @@ On Monday, meet Nora at 8:15 a.m. and Eli at 2:20 p.m. Both patients speak befor
 - Read the hospital update and choose **Continue to follow-up**. Hear Luis’s final words, then choose **Close chart** and **Read your review**.
 - **Saved in this tab** means you can reload the same tab. If the browser blocks saving, keep the tab open and use **Try saving again**. If a record is unreadable, **Try again** leaves it intact. Starting over requires confirmation.
 
-Each visit records spoken choices, the conversation heard so far and the active chart tab and explanations at each decision. The game sends no play data to a service.
+Each visit keeps spoken choices, the conversation heard so far and the active chart tab and explanations in the local save. Only **Share and play** enables a single [anonymous summary](../supabase/README.md) when Luis’s chart closes. Choose **Pause → Turn off sharing for this shift** any time before that. On a failed upload you can still read the review and retry manually. Older saves always stay local.
 
 ## Independent performance review
 
@@ -52,6 +52,14 @@ With Node.js installed, you can also test storage failures, retries and recovery
 GOOS=js GOARCH=wasm go test -exec="$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./cmd/browser
 ```
 
+## Deploy on Vercel
+
+Use the repository root or `playable/` as the project root. The corresponding [root configuration](../vercel.json) or [game configuration](vercel.json) sets the framework to **Other** and runs [publish.sh](publish.sh). It copies the checked-in standalone game to `public/index.html`. Run `go run .` from `playable/` and commit the rebuilt HTML whenever the game changes. The build tool in `main.go` must run during development. Deploying it as a Go server can fail at request time because it expects a local compiler.
+
+From the repository root, run `sh playable/publish.sh` to reproduce the static output. The bundle includes the public Supabase settings. To direct a deployment to another database, first follow the [database setup](../supabase/README.md), then supply both `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` at build time. Never put a service role or secret key in a player-facing file.
+
+Check the branch preview at `/` before promoting it. A preview promotion leaves Git history unchanged. Keep the configuration and rebuilt HTML in the production branch for future automatic deploys.
+
 ## Source and artwork
 
 | To change… | Edit |
@@ -64,6 +72,8 @@ GOOS=js GOARCH=wasm go test -exec="$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./
 | Keyboard and pointer input, focus and chart navigation | [cmd/browser/main_js.go](cmd/browser/main_js.go) |
 | Pause, reading preferences and restart confirmation | [cmd/browser/panel_js.go](cmd/browser/panel_js.go) |
 | Session storage, reading position and recovery | [cmd/browser/session_js.go](cmd/browser/session_js.go) |
+| Consent, withdrawal, status and retries | [cmd/browser/sharing_js.go](cmd/browser/sharing_js.go) |
+| Shared summary and Supabase request | [game/results.go](game/results.go) and [internal/results/results.go](internal/results/results.go) |
 
 The game can resume earlier saves in the same tab at the same address. If you finished an earlier build after Nora, Eli, Mina or Dev, the next patient’s file will be waiting on the desk. An earlier save that ended after Luis opens at **Read your review**. A reload during the review restores the current page, reading position and expanded quotes when storage is available.
 

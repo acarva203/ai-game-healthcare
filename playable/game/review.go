@@ -30,7 +30,7 @@ type PerformanceReview struct {
 	SharedLine, Friday string
 	Consultations      [4]ConsultationReview
 	Luis               LuisReview
-	Habit              string
+	Habit, HabitCode   string
 }
 
 // An extra exchange with Nora or Mina shifts the positions of later choices.
@@ -80,7 +80,7 @@ func (s *Shift) Review() *PerformanceReview {
 
 	nora, eli, dev := r.Consultations[0], r.Consultations[1], r.Consultations[3]
 	r.SharedLine, r.Friday = fridayPlans(dev.Care, r.Luis.Care)
-	r.Habit = habit(nora, eli, dev, r.Luis)
+	r.HabitCode, r.Habit = habit(nora, eli, dev, r.Luis)
 	return &r
 }
 
@@ -99,25 +99,25 @@ func fridayPlans(dev, luis Finding) (shared, comparison string) {
 
 // Choose one practice, starting with the latest unresolved discrepancy.
 // A later response to the call never erases the initial discharge.
-func habit(nora, eli, dev ConsultationReview, luis LuisReview) string {
+func habit(nora, eli, dev ConsultationReview, luis LuisReview) (code, text string) {
 	switch {
 	case luis.Call != nil && luis.Call.Response.index == 0:
 		lead := ""
 		if nora.Care.index == 1 {
 			lead = "With Nora, you checked how the dressing held up when she put on her sock. "
 		}
-		return lead + "Before relying on “Normal gait observed”, check who saw the patient walk and when. Resolve a conflicting account before acting on the note again."
+		return "verify_source", lead + "Before relying on “Normal gait observed”, check who saw the patient walk and when. Resolve a conflicting account before acting on the note again."
 	case luis.Call != nil:
-		return "On the phone, you acted on Luis’s new symptoms. Make that comparison before discharge too. Check a reassuring chart entry against what the patient can do right now."
+		return "act_before_discharge", "On the phone, you acted on Luis’s new symptoms. Make that comparison before discharge too. Check a reassuring chart entry against what the patient can do right now."
 	case luis.Diagnosis.index == 0:
-		return "You arranged an assessment for Luis after reassuring him about the scrape. When you refer a patient, name what still needs explaining. Here, it was the swelling and the difficulty standing."
+		return "explain_swelling", "You arranged an assessment for Luis after reassuring him about the scrape. When you refer a patient, name what still needs explaining. Here, it was the swelling and the difficulty standing."
 	case eli.Diagnosis.index == 1:
-		return "You told Eli, “" + eli.Diagnosis.Words + "” Keep “likely” in the explanation until a hearing check can support a stronger prediction."
+		return "hearing_uncertainty", "You told Eli, “" + eli.Diagnosis.Words + "” Keep “likely” in the explanation until a hearing check can support a stronger prediction."
 	case dev.Diagnosis.index == 1:
-		return "You told Dev, “" + dev.Diagnosis.Words + "” When two things change at once, describe the cleaner as a possible cause and leave room for the other explanation."
+		return "rash_uncertainty", "You told Dev, “" + dev.Diagnosis.Words + "” When two things change at once, describe the cleaner as a possible cause and leave room for the other explanation."
 	case eli.Care.index == 1:
-		return "Before booking, compare the proposed time with the patient’s recorded hours. Eli’s 8:15 a.m. appointment fell inside his school shift."
+		return "check_availability", "Before booking, compare the proposed time with the patient’s recorded hours. Eli’s 8:15 a.m. appointment fell inside his school shift."
 	default:
-		return "Repeat what worked with Luis. Compare one important claim in the chart with the patient’s own account. When the note said he walked normally, his difficulty standing gave you a reason to arrange assessment."
+		return "compare_accounts", "Repeat what worked with Luis. Compare one important claim in the chart with the patient’s own account. When the note said he walked normally, his difficulty standing gave you a reason to arrange assessment."
 	}
 }
