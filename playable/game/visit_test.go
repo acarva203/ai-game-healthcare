@@ -14,6 +14,7 @@ func TestScript(t *testing.T) {
 	checkScript(t, Eli(), "02-eli.md")
 	checkScript(t, Mina(), "03-mina.md")
 	checkScript(t, Dev(), "04-dev.md")
+	checkScript(t, Luis(), "05-luis.md")
 }
 
 func checkScript(t *testing.T, p *Patient, filename string) {
@@ -22,11 +23,25 @@ func checkScript(t *testing.T, p *Patient, filename string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	script := strings.ReplaceAll(string(data), "”\n>\n> “", " ")
-	for _, group := range [][]Response{p.Opening, p.FollowUp, p.Diagnosis, p.Plan} {
+	script := strings.NewReplacer("”\n>\n> “", " ", "**", "").Replace(string(data))
+	groups := [][]Response{p.Opening, p.FollowUp, p.Diagnosis, p.Plan}
+	if p.Salvage != nil {
+		groups = append(groups, p.Salvage.Responses)
+	}
+	for _, group := range groups {
 		for _, r := range group {
-			if strings.Contains(r.Line, "?") || !strings.Contains(script, "“"+r.Line+"”") || !strings.Contains(script, r.Reply) {
+			if strings.Contains(r.Line, "?") || !strings.Contains(script, "“"+r.Line+"”") || !strings.Contains(script, r.Reply) || !strings.Contains(script, r.Recall) {
 				t.Errorf("unexpected response in the consultation: %+v", r)
+			}
+			if r.Update != nil {
+				for _, line := range r.Update.Lines {
+					if !strings.Contains(script, line.Text) {
+						t.Errorf("unexpected hospital update: %q", line.Text)
+					}
+				}
+				if !strings.Contains(script, r.Update.Last) {
+					t.Errorf("unexpected final line: %q", r.Update.Last)
+				}
 			}
 		}
 	}
@@ -197,6 +212,104 @@ func TestRejectInvalidHistories(t *testing.T) {
 	} {
 		if _, err := Restore(p, []byte(data)); err == nil {
 			t.Errorf("restored invalid history %s", data)
+		}
+	}
+}
+
+// Every pause point must be recoverable. In particular, checking the source
+// cannot undo the morning plan or count as a response to the phone call.
+func TestLuisDecisionBoundaries(t *testing.T) {
+	p := Luis()
+	if p.Plan[0].Line != Dev().Plan[0].Line {
+		t.Fatal("both Friday visits should offer the same printout response first")
+	}
+	for opener := range 3 {
+		for dx := range 2 {
+			for phone := -1; phone < 2; phone++ {
+				v := New(p)
+				step := func(action string, value any) {
+					t.Helper()
+					if !v.Apply(Event{action, value, int64(len(v.events) + 1)}) {
+						t.Fatalf("%s rejected at %s", action, v.Step)
+					}
+					saved, err := v.Save()
+					if err != nil {
+						t.Fatal(err)
+					}
+					restored, err := Restore(p, saved)
+					if err != nil || !reflect.DeepEqual(restored, v) {
+						t.Fatalf("reload at %s failed: %v", v.Step, err)
+					}
+					v = restored
+				}
+				reject := func(events ...Event) {
+					t.Helper()
+					for _, e := range events {
+						if v.Apply(e) {
+							t.Fatalf("accepted out-of-order input %+v", e)
+						}
+					}
+				}
+				finish := Event{"complete", nil, 1}
+				source := Event{"source", nil, 1}
+				call := Event{"callback", nil, 1}
+				update := Event{"handover", nil, 1}
+				retry := Event{"new", nil, 1}
+				step("file", nil)
+				reject(Event{"intro", nil, 1})
+				step("preview", nil)
+				reject(Event{"choose", 1, 1}, Event{"diagnosis", nil, 1}, source)
+				step("why", dx)
+				step("intro", nil)
+				step("opening", nil)
+				step("choose", opener)
+				step("diagnosis", nil)
+				step("choose", dx)
+				reject(call, update, source)
+				var outcome string
+				if phone < 0 {
+					step("choose", 1)
+					reject(call, retry, finish)
+					outcome = "went straight from the clinic"
+				} else {
+					step("choose", 0)
+					reject(update, retry, finish)
+					morning := slices.Clone(v.Transcript)
+					step("callback", nil)
+					reject(update, retry, finish, call, Event{"choose", 2, 1}, Event{"source", 1, 1})
+					step("source", nil)
+					if !v.SourceOpen || v.Step != Callback || len(v.Decisions) != 3 || !slices.Equal(morning, v.Transcript[:v.MorningEnd]) {
+						t.Fatal("checking the source must leave the call open and morning visit intact")
+					}
+					wantSource := "source"
+					if dx == 0 {
+						step("source", nil)
+						wantSource = "note"
+					}
+					step("choose", phone)
+					reject(Event{"choose", 1 - phone, 1}, finish, call, retry)
+					if d := v.Decisions[3]; d.Source != wantSource || d.Heard != len(morning)+2 || d.Step != Callback || v.Transcript[d.Heard] != (Line{"You", d.Line}) {
+						t.Fatal("wrong evidence recorded on the call")
+					}
+					outcome = [2]string{"left leg amputated below the knee", "comes back to the hospital by ambulance"}[phone]
+				}
+				step("handover", nil)
+				reject(retry, call, source, finish, Event{"goodbye", nil, 1})
+				var story string
+				for _, line := range v.Transcript {
+					story += line.Text
+				}
+				if !strings.Contains(story, outcome) || strings.Contains(story, "He keeps his leg.") != (phone != 0) ||
+					strings.Contains(story, "amputated") != (phone == 0) || strings.Contains(story, p.Salvage.Words) != (phone >= 0) {
+					t.Fatalf("wrong course of care with diagnosis %d, call %d", dx, phone)
+				}
+				step("returnVisit", nil)
+				reject(finish, retry, call)
+				step("transcript", nil)
+				step("goodbye", nil)
+				reject(retry, update)
+				step("complete", nil)
+			}
 		}
 	}
 }

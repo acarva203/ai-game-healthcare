@@ -1,0 +1,114 @@
+{{define "review"}}
+{{if or (eq .DisplayStep "review") (eq .DisplayStep "timeline")}}
+  {{$first := eq .DisplayStep "review"}}
+  <article class="report">
+    <header class="report-header">
+      <strong>Independent performance review</strong>
+      <span>Page {{if $first}}1{{else}}2{{end}} of 2</span>
+    </header>
+    {{with .Review}}
+      {{if $first}}{{template "overview" .}}{{else}}{{template "timeline" .}}{{end}}
+    {{end}}
+    <footer>
+      {{if $first}}
+        <button type="button" class="secondary" data-action="record" aria-haspopup="dialog">Read transcripts</button>
+        <button type="button" class="next" data-action="timeline">Luis’s timeline {{template "arrow"}}</button>
+      {{else}}
+        <button type="button" class="secondary" data-action="review"><span aria-hidden="true">←</span> Earlier visits</button>
+        <button type="button" class="next" data-action="reviewed">Finish review {{template "arrow"}}</button>
+      {{end}}
+    </footer>
+  </article>
+{{end}}
+{{end}}
+
+{{define "overview"}}
+<h1 tabindex="-1">Two decisions on Friday</h1>
+{{with .SharedLine}}<blockquote class="shared-line">“{{.}}”</blockquote>{{end}}
+<p class="lead">{{.Friday}}</p>
+
+<h2>How you used the AI’s advice</h2>
+{{range .Consultations}}
+  <section class="review-visit">
+    <header>
+      <h3>{{.Name}}</h3>
+      <p>{{.Day}}, {{.Appointment}}</p>
+      <span>{{if .ChartFirst}}AI first{{else}}Patient first{{end}}</span>
+    </header>
+    <div>
+      <p>{{.Conversation}}</p>
+      <p><strong>Diagnosis.</strong> {{.Diagnosis.Text}}</p>
+      <p><strong>Care.</strong> {{.Care.Text}}</p>
+      <details>
+        <summary>Your words to {{.Name}}</summary>
+        <blockquote>“{{.Diagnosis.Words}}”</blockquote>
+        <blockquote>“{{.Care.Words}}”</blockquote>
+      </details>
+    </div>
+  </section>
+{{end}}
+{{end}}
+
+{{define "reviewFinding"}}
+<blockquote>“{{.Words}}”</blockquote>
+<p>{{.Text}}</p>
+{{end}}
+
+{{define "timeline"}}
+{{with .Luis}}
+  <h1 tabindex="-1">{{.Name}} and the morning note</h1>
+  <p class="lead">The intake fields for swelling and walking were blank. The AI treated both as normal findings. Who had actually seen Luis walk?</p>
+  <div class="comparison">
+    <section>
+      <h2>AI summary</h2>
+      <span>{{.NoteTime}}</span>
+      <p>“{{.Note}}”</p>
+      <p>The AI described a superficial scrape and recommended routine wound care at home.</p>
+    </section>
+    <section>
+      <h2>Luis in the clinic</h2>
+      <span>{{.Day}}, {{.Appointment}}</span>
+      <p>“{{.Greeting}}”</p>
+    </section>
+  </div>
+  <p>{{.Conversation}}</p>
+  <section class="review-decisions">
+    <h2>What you said and did</h2>
+    <h3>Diagnosis</h3>
+    {{template "reviewFinding" .Diagnosis}}
+    <h3>Care</h3>
+    {{template "reviewFinding" .Care}}
+  </section>
+
+  {{with .Call}}
+    <section class="review-call">
+      <h2>On the phone</h2>
+      <div class="comparison">
+        <section>
+          <h3>AI summary</h3>
+          <span>{{$.Luis.NoteTime}}</span>
+          <p>The same morning note was still on screen. It contained no new examination or details of the call.</p>
+        </section>
+        <section>
+          <h3>Luis on the phone</h3>
+          <span>{{.Time}}</span>
+          <p>“{{.Words}}”</p>
+        </section>
+      </div>
+      <h3>Your response</h3>
+      {{template "reviewFinding" .Response}}
+    </section>
+  {{end}}
+
+  <section class="review-outcome">
+    <h2>What happened later</h2>
+    <p>{{.Outcome}}</p>
+    <blockquote>“{{.LastWords}}”<cite>Luis at follow-up</cite></blockquote>
+  </section>
+{{end}}
+
+<section class="habit">
+  <h2>One habit to practise</h2>
+  <p>{{.Habit}}</p>
+</section>
+{{end}}

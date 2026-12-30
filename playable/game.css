@@ -164,6 +164,26 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 .slip button { flex: none; }
 .slip dl + .next { margin-top: auto; }
 .slip .secondary { align-self: center; margin-top: .45em; font-size: .88em; }
+.slip.consent {
+  width: min(92%, 33em); min-height: 0; padding: 2em 2.2em;
+}
+.consent h1 { margin: 1em 0 .5em; font-size: 1.65em; line-height: 1.14; }
+.consent p { margin: 0 0 1em; padding: 0; font-size: .96em; }
+.consent details { font-size: .9em; color: var(--navy); }
+.consent summary {
+  cursor: pointer; font-weight: 550; padding-block: .6em;
+  border-block: 1px solid var(--line);
+}
+.consent details[open] summary { margin-bottom: .85em; }
+.consent-actions { display: flex; flex-wrap: wrap; gap: .65em; margin-top: 1.4em; }
+.consent-actions button { flex: 1 1 12em; padding-inline: .65em; font-size: .94em; }
+.result-status {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: .2em; color: var(--navy); margin-top: .65em; font-size: .82em; text-align: center;
+}
+.result-status .secondary { margin-top: 0; font-size: 1em; }
+#share-preference { margin-top: 1em; }
+#share-preference button { padding-inline: 0; }
 
 /* Both turns share the portrait, room and transcript. */
 #room {
@@ -195,12 +215,16 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 .mina img { position: relative; clip-path: url(#mina-outline); }
 .portrait.dev { left: -6%; top: -25%; width: 122%; }
 .dev img { clip-path: url(#dev-outline); }
+.portrait.luis { left: 15.7%; top: -8%; width: 70%; }
+.luis img { clip-path: url(#luis-outline); }
 .portrait { display: none; }
 #room[data-patient="nora"] .nora, #room[data-patient="eli"] .eli,
-#room[data-patient="mina"] .mina, #room[data-patient="dev"] .dev { display: block; }
+#room[data-patient="mina"] .mina, #room[data-patient="dev"] .dev,
+#room[data-patient="luis"] .luis { display: block; }
 #room[data-patient="eli"] .bubble { left: 61%; top: 25%; }
 #room[data-patient="mina"] .bubble { left: 62%; top: 19%; }
 #room[data-patient="dev"] .bubble { left: 64%; top: 20%; }
+#room[data-patient="luis"] .bubble { left: 59%; top: 20%; }
 .speaking .bubble { opacity: 1; }
 .bubble {
   position: absolute; left: 59%; top: 21%; width: 11%; aspect-ratio: 1.18; opacity: 0;
@@ -348,7 +372,7 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
   font-size: .86em; font-weight: 500; line-height: 1.35;
   text-transform: uppercase; letter-spacing: .025em;
 }
-.columns h2 { margin-bottom: 1.05em; display: flex; justify-content: space-between; gap: 1em; }
+.columns h2 { margin-bottom: 1.05em; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3em 1em; }
 .columns h2 span { font-size: 1em; text-transform: none; color: #585858; }
 .details dt, .left h3 { font-weight: 620; font-size: 1em; margin-bottom: .2em; }
 .details div:not(:last-child) { margin-bottom: .8em; }
@@ -390,20 +414,40 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 }
 .pointing .decision .options button:hover { border-color: #6987aa; background: #e7f0f9; color: var(--navy); }
 
-/* The message arrives on a different day from the consultation. */
-.voicemail {
+/* A live call keeps the original chart beside the caller's words. */
+.chart.call { grid-template-rows: auto minmax(0, 1fr) auto; }
+.call .identity, .call details { border-bottom: 1px solid var(--line); }
+.call .identity { padding-bottom: 1.1cqw; }
+.call summary {
+  padding: .7em 0; min-height: 44px; cursor: pointer; font-size: .94em;
+  color: var(--blue); font-weight: 550;
+}
+.call summary:hover { text-decoration: underline; }
+.call details[open] { padding-bottom: 1em; }
+.call details h3 { font-size: 1em; margin: .45em 0 .2em; }
+.call .right .suggestion { padding-block: .3em .6em; margin-bottom: .7em; }
+.call .reveal { background: #f5f5f5; line-height: 1.42; }
+.call .reveal strong { margin-right: .42em; }
+
+/* Voice messages and hospital updates use the same monitor. */
+.message {
   margin-left: 9.8%; background: white; overflow-y: auto; min-height: 0;
   padding: 4.5% 8%; font-size: 1.06em; color: #172638;
 }
 .mail-label { font-size: .86em; font-weight: 550; color: var(--blue); letter-spacing: .04em; text-transform: uppercase; }
-.voicemail h2 { font-size: 1.85em; font-weight: 550; letter-spacing: -.03em; margin-top: .1em; }
+.message h2 { font-size: 1.85em; font-weight: 550; letter-spacing: -.03em; margin-top: .1em; }
 .waveform { display: block; width: min(100%, 22em); color: #527f79; margin: 1.1em 0 1.4em; }
 .message-text { max-width: 42em; line-height: 1.55; }
 .message-text p+p { margin-top: .85em; }
-.voicemail .advance { margin-top: 1.7em; border-top: 1px solid var(--line); padding-top: 1.25em; }
-.voicemail .next { background: var(--navy); color: white; border-radius: 5px; }
-.voicemail .next:hover { background: #345a89; }
-.voicemail .next:focus-visible { outline-color: #ffdd87; }
+.handover { padding: 3% 7%; }
+.handover h2 { margin-bottom: .6em; }
+.handover .quote { padding: .18em 0 .18em 1em; border-left: 3px solid #6c96c0; color: var(--navy); }
+.handover .quote strong { display: block; margin-bottom: .2em; }
+.handover .advance { justify-content: flex-end; }
+.message .advance { margin-top: 1.7em; border-top: 1px solid var(--line); padding-top: 1.25em; }
+.message .next { background: var(--navy); color: white; border-radius: 5px; }
+.message .next:hover { background: #345a89; }
+.message .next:focus-visible { outline-color: #ffdd87; }
 .record-lines .message-text { margin-top: 1em; }
 
 /* One modal on top of the live visit. The source panels stay mounted. */
@@ -445,7 +489,7 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 @media (max-height:800px), (max-width:1100px) {
   .bezel { height: 96%; width: 96%; border-width: 1.05cqw; }
   .topline { padding: .7cqw 1.65cqw; gap: 1em; }
-  .chart, .voicemail { margin-left: 7.2%; }
+  .chart, .message { margin-left: 7.2%; }
   .identity { padding: .88cqw 3% .5cqw; }
   .reveal,.decision .options { padding: 1.1cqw 3%; }
   .impression { padding: .7em 3%; }
@@ -461,14 +505,14 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
 @media (max-width:1024px) {
   .slip { width: 55%; }
   .history { font-size: calc(14px * var(--scale)); }
-  .chart, .voicemail { margin-left: 3.6%; }
+  .chart, .message { margin-left: 3.6%; }
   .sources { gap: .5em; }
   .topline .week { font-size: .8em; }
 }
 @media (max-width:900px), (max-aspect-ratio: 10/11), (max-height:620px) {
   body { display: block; background: var(--art-bg); }
   html { overflow-anchor: none; }
-  .chart :is(button, a, .reason, [tabindex]), #dialogue button, .history {
+  .chart :is(button, a, .reason, summary, [tabindex]), #dialogue button, .history {
     scroll-margin-top: calc(100px * var(--scale));
   }
   #game { min-height: 0; width: 100%; height: auto; box-shadow: none; }
@@ -483,6 +527,8 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
   .file-time { font-size: 3.35cqw; }
   .file-cta { font-size: 3.8cqw; }
   .slip { width: min(89%,440px); height: auto; min-height: 0; padding: 28px; }
+  .slip.consent { padding: 1.5em; }
+  .consent h1 { font-size: 1.5em; }
   .slip dl div { gap: .45em; flex-wrap: wrap; }
   .slip .next { width: 100%; }
   #room {
@@ -512,9 +558,9 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
   .options button, .decision .options button { padding: .8em; }
   #portal { display: block; font-size: calc(1rem * var(--scale)); background: white; overflow: visible; }
   .bezel,.chart { display: block; border: none; margin: 0; width: 100%; height: auto; }
-  .voicemail { margin: 0; padding: 1.6em 1.25em; overflow: visible; }
-  .voicemail .advance { flex-wrap: wrap; }
-  .voicemail .next { margin-left: auto; }
+  .message { margin: 0; padding: 1.6em 1.25em; overflow: visible; }
+  .message .advance { flex-wrap: wrap; }
+  .message .next { margin-left: auto; }
   .jumps { display: flex; background: white; color: var(--blue); border-bottom: 1px solid #b7c4d0; }
   .jumps button {
     flex: 1 1 auto; padding: .3em .4em; font-size: .88em;
@@ -549,6 +595,14 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
   .room-heading.with-chart .toggle { margin-left: auto; }
   .check-chart { padding: .2em .35em; }
   .booking { flex: 1 1 10em; }
+  .call .identity { display: none; }
+  .call .columns>section { padding: 10px 17px; }
+  .call .columns h2 { margin-bottom: .35em; }
+  .call .line { margin-bottom: .2em; }
+  .call .right .suggestion { margin-bottom: .18em; }
+  .call .impression, .call .decision .options { padding-block: .6em; }
+  .call .options button { padding: .62em; }
+  .call .options { gap: .5em; }
 }
 @media (max-width:900px) and (orientation:landscape), (max-height:620px) and (orientation:landscape) {
   .desk { width: min(100%, 160dvh); }
@@ -567,6 +621,102 @@ body:has(dialog[open]) #game * { animation-play-state: paused; }
   }
   .reception-label span span { color: #798893; padding: 0 .45em; }
   .reception-label h1 { font-weight: 550; font-size: 1.75em; letter-spacing: -.03em; }
+}
+/* Once the chart closes, the review reads as a document outside the clinic. */
+.slip.finished { padding-block: 2%; }
+.slip.finished h1 { margin-top: .6em; }
+.slip.finished dl div { padding-block: .5em; }
+.slip.finished p { margin-top: 1em; padding-bottom: 1em; }
+.slip.finished .secondary { margin-top: 0; }
+body:has(#review:not([hidden])) { background: #e5ebe8; }
+#game:has(#review:not([hidden])) {
+  width: 100%; height: auto; max-height: none; min-height: 100dvh;
+  background: transparent; box-shadow: none;
+}
+#review {
+  height: auto; overflow: visible; padding: 2em 1.5em;
+  font-size: calc(clamp(1rem, 1.28vw, 1.2rem) * var(--scale));
+  color: #1d302f; line-height: 1.56;
+}
+.report {
+  max-width: 55em; margin: auto; padding: 2.1em 4.1em 2.5em;
+  background: #fffef9; border-top: 6px solid #31504b;
+  box-shadow: 0 2px 4px #17372f10, 0 14px 40px #17372f0c;
+  overflow-wrap: anywhere;
+}
+.report-header, .report footer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .45em 1.5em;
+}
+.report-header {
+  border-bottom: 1px solid #b6c5c3; padding-bottom: 1em;
+  font-size: .83em; color: #31504b;
+}
+.report-header strong, .review-visit header span {
+  text-transform: uppercase; font-weight: 650; letter-spacing: .085em;
+}
+.report-header span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.report h1, .report h2, .review-visit h3 {
+  font-family: Georgia, serif; font-weight: 400; line-height: 1.15;
+  color: #163d37; text-wrap: balance;
+}
+.report h1 { margin: .73em 0 .48em; font-size: 2.45em; letter-spacing: -.03em; }
+.report h2 { margin: 1.3em 0 .6em; font-size: 1.72em; letter-spacing: -.02em; }
+.report h3 { margin: 1.1em 0 .35em; font-size: 1em; }
+.report p+p { margin-top: .62em; }
+.report .lead { font-size: 1.07em; }
+.report blockquote {
+  margin: .5em 0 .75em; border-left: 3px solid #87a99b;
+  padding-left: 1em; color: #294d48;
+}
+.report .shared-line, .review-outcome blockquote {
+  font: 1.26em/1.4 Georgia, serif; margin-block: 1em;
+}
+.review-outcome cite { display: block; font: 500 .72em/1.5 var(--type); margin-top: .5em; }
+.review-visit {
+  display: grid; grid-template-columns: 10.5em minmax(0,1fr); gap: 1em;
+  border-top: 1px solid #b6c5c3; padding-block: 1.35em .85em;
+}
+.review-visit h3 { font-size: 1.52em; margin: 0 0 .18em; }
+.review-visit header p, .comparison span { font-size: .88em; color: #4a605e; }
+.review-visit header span { display: block; color: #37645c; font-size: .72em; margin-top: .75em; }
+.review-visit summary {
+  color: #206355; cursor: pointer; font-weight: 600;
+  font-size: .9em; min-height: 44px; padding: .75em 0;
+}
+.review-visit summary:hover { text-decoration: underline; text-underline-offset: .2em; }
+.review-visit summary:focus-visible { outline: 3px solid #2160aa; }
+.review-visit blockquote { font-size: .96em; }
+.comparison { display: grid; grid-template-columns: 1fr 1fr; margin: 1.2em 0; }
+.comparison section { padding: 1em 1.2em; border-block: 1px solid #bdcfcb; background: #edf3f0; }
+.comparison section+section { background: transparent; border-left: 1px solid #bdcfcb; }
+.comparison h2, .comparison h3 { margin: 0; font: 650 1em/1.45 var(--type); letter-spacing: 0; }
+.comparison p { margin-top: .55em; }
+.habit { background: #e6f1ec; margin-top: 1.75em; padding: 1.35em 1.45em; }
+.habit h2 { font-size: 1.5em; margin: 0 0 .45em; }
+.report footer { margin-top: 1.5em; padding-top: 1.4em; border-top: 1px solid #b6c5c3; }
+.report .secondary { color: #21574b; }
+.report .secondary:hover { background: #edf3f0; }
+.report .next { background: #254d46; border-radius: 4px; color: white; }
+.report .next:hover { background: #33645c; }
+.report .next:focus-visible { outline: 3px solid #ffdd87; outline-offset: -5px; }
+@media (max-width:760px) {
+  #review { padding: 0; }
+  .report { padding: 1.25em clamp(1rem, 5vw, 2.5rem) 1.6em; }
+  .report h1 { font-size: 1.98em; }
+  .report h2 { font-size: 1.48em; }
+  .review-visit { display: block; padding-block: 1.25em .75em; }
+  .review-visit header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 1em; margin-bottom: .7em; }
+  .review-visit header span { margin: 0; }
+  .comparison { grid-template-columns: 1fr; }
+  .comparison h2 { font-size: 1em; }
+  .comparison section+section { border-left: none; border-top: 0; }
+  .habit { padding: 1em; }
+}
+@media (max-width:540px) {
+  .slip.finished { padding: 1.3em; }
+  .report footer button { width: 100%; }
+  .report-header { font-size: .79em; }
 }
 @media (prefers-reduced-motion:reduce) {
   :root:not([data-motion="off"]) * { animation: none !important; transition: none !important; }

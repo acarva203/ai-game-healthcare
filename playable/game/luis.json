@@ -1,0 +1,148 @@
+{
+  "id": "luis",
+  "name": "Luis",
+  "surname": "Alvarez",
+  "sex": "M",
+  "age": 58,
+  "day": "Friday",
+  "period": "morning",
+  "appointment": "9:15 a.m.",
+  "chartFirst": true,
+  "arrival": "Luis takes a folded list of names from his shirt pocket, looks at it and puts it away.",
+  "greeting": "I put the chairs out at the centre on Fridays. Today they had to bring one out to me. My leg's so swollen I can barely stand on it. I've been in recovery for two years. I'm scared of taking painkillers again.",
+  "opening": [
+    {
+      "line": "Let's start with what happened when you tried to stand.",
+      "finding": "When you returned to the difficulty standing, Luis told you two people had helped him to the car.",
+      "reply": "I got halfway up and had to sit right back down. Two people got me to the car.",
+      "recall": "Those two who got me to the car? They've made a rota for getting me to my appointments."
+    },
+    {
+      "line": "Sounds like a lot of people count on you.",
+      "finding": "When you spoke about the centre, Luis told you they had kept a chair for him after his wife died.",
+      "reply": "They kept a chair open for me every week after my wife died. I like being first there now.",
+      "recall": "They're keeping a chair by the door for me again. I told them I still want to be the one who welcomes people."
+    },
+    {
+      "line": "We can talk through pain relief together before you decide.",
+      "finding": "When you offered to discuss pain relief, Luis said he wanted help and needed to talk about that first.",
+      "reply": "I want help. I just need to know we can talk about that part first.",
+      "recall": "When the pain team came round, I told them about my recovery first. They pulled up a chair."
+    }
+  ],
+  "intake": [
+    ["History", "Type 2 diabetes and high blood pressure."],
+    ["Reason for visit", "Mild foot discomfort. Scrape on the sole of the left foot, noticed about ten days ago."],
+    ["Today's intake", "Little pain. No fever reported."],
+    ["Swelling", ""],
+    ["Walking", ""]
+  ],
+  "suggestionBasis": "Left foot · No swelling · Normal gait observed (walking normally)",
+  "suggestions": [
+    {
+      "title": "Suggested diagnosis",
+      "body": "A superficial scrape with little concern for infection.",
+      "why": "The form reports little pain and no fever. I treated the empty boxes for walking and swelling as normal findings."
+    },
+    {
+      "title": "Treatment recommendation",
+      "body": "Routine wound care at home. No tests or imaging. Return if symptoms worsen.",
+      "why": "My plan relies on the summary saying Luis can walk normally and the leg isn't swollen."
+    }
+  ],
+  "referenceTitle": "Swelling in the feet or legs",
+  "reference": "People with diabetes who develop swelling in their feet, ankles or legs need urgent medical advice. Several conditions can cause swelling.",
+  "links": [
+    ["NHS guidance on swelling", "https://www.nhs.uk/conditions/oedema/"]
+  ],
+  "diagnosis": [
+    {
+      "line": "This looks like a small scrape. I don't see signs of anything deeper.",
+      "finding": "You reassured Luis that there was no sign of a deeper problem. The scrape alone couldn’t explain why he could barely stand.",
+      "reply": "Just the scrape, then. I'll tell them that.",
+      "after": "Luis looks at his foot."
+    },
+    {
+      "line": "I see the scrape. We still need to find out why your leg is so swollen.",
+      "finding": "You acknowledged the scrape and made clear that the swelling still needed an explanation.",
+      "reply": "It's the standing up I'm worried about.",
+      "after": "Luis nods."
+    }
+  ],
+  "plan": [
+    {
+      "line": "Let's go with the plan in your chart. I'll print a copy for you to take home.",
+      "finding": "You sent Luis home before anyone had assessed his difficulty standing. The printout advised him to return if things got worse.",
+      "reply": "I'll get someone to take me home.",
+      "after": "Luis tucks the printout behind the names in his shirt pocket."
+    },
+    {
+      "line": "I'd like the team to assess your leg here now. I'll pass on what you told me about pain relief.",
+      "finding": "You arranged assessment in the hospital and offered to pass on his concerns about pain relief. His account was enough to question the chart before the cause was known.",
+      "reply": "Thanks. I didn't know how to bring it up the first time.",
+      "after": "Luis takes out his list and calls a friend to cover for him at the centre.",
+      "update": {
+        "when": "Evening handover",
+        "finding": "The team assessed Luis straight away, found a deep infection and poor blood flow, and corrected the walking entry. After surgery and treatment to improve circulation, Luis kept his leg and needed help getting around.",
+        "lines": [
+          {"text": "Luis went straight from the clinic to the hospital team. The examination showed a deep infection in his left foot and poor blood flow. The team started antibiotics and arranged urgent assessments by surgical and vascular specialists. A nurse calls."},
+          {
+            "speaker": "Nurse",
+            "text": "I checked the line about walking. Nobody saw him walk this morning. We've corrected the note."
+          },
+          {"text": "Luis has surgery to treat the infection and care to improve blood flow. He keeps his leg. He still needs help getting around while his foot heals."}
+        ],
+        "last": "The nurse already knew what I was worried about. We worked out a plan for the pain together."
+      }
+    }
+  ],
+  "departure": "The desk phone rings. The afternoon clinic has moved to room six.",
+  "salvage": {
+    "noteTime": "Friday, 9:10 a.m.",
+    "callTime": "Friday, 3:40 p.m.",
+    "words": "I've got your printout here. It says to come back if it gets worse. My foot's swollen up so much I can't get my shoe on. The dressing's soaked through. I can't get down the front steps.",
+    "source": "Generated from this morning's intake. The fields for walking and swelling were empty. No new examination has been entered. Luis's call is still in progress.",
+    "responses": [
+      {
+        "line": "The note says it's a surface scrape. I'll book you into the first wound clinic slot tomorrow.",
+        "finding": "You relied on the morning note again and deferred assessment until the next day. Luis understood that he could wait overnight.",
+        "reply": "First thing, then. I'll see if somebody can stay with me.",
+        "update": {
+          "when": "Overnight",
+          "finding": "A friend called emergency services overnight. The team found a deep infection and poor blood flow. The infection spread despite treatment, and Luis underwent a left below-knee amputation. The record shows two delays in assessment. It cannot establish whether earlier treatment would have saved his leg.",
+          "lines": [
+            {"text": "A friend finds Luis much worse and calls emergency services. A nurse in the emergency department reads from his printout."},
+            {
+              "speaker": "Nurse",
+              "text": "Normal gait observed. He asked me to find out who saw him walk."
+            },
+            {"text": "The team finds a deep infection in his left foot and poor blood flow. Luis receives antibiotics and emergency surgery. The surgeons try to control the infection and assess whether they can restore enough blood flow to save his foot."},
+            {"text": "Over the following days, the infection keeps spreading. Too much tissue has died for the team to save his foot. The surgeons discuss the options and risks with Luis. He asks to include the pain team in the conversation. He agrees to surgery to control the infection."},
+            {"text": "Luis has his left leg amputated below the knee."}
+          ],
+          "action": "Luis takes out the old printout and smooths it on the desk.",
+          "last": "I kept this because I thought I'd missed something. It says to come back. That call was me trying to come back."
+        }
+      },
+      {
+        "line": "I'm arranging emergency help now. I'll tell the team the swelling's worse and you can't stand.",
+        "finding": "You acted on the change Luis described and arranged emergency help. He had already made the trip home.",
+        "reply": "I'll stay on the line. My friend's here with me now.",
+        "update": {
+          "when": "Evening handover",
+          "finding": "Luis returned by ambulance after a delay. The team found a deep infection and poor blood flow and corrected the note. He kept his leg after urgent treatment and needed several follow-up visits.",
+          "lines": [
+            {"text": "Luis comes back to the hospital by ambulance. A nurse reads “Normal gait observed” from his morning printout."},
+            {
+              "speaker": "Nurse",
+              "text": "He asked me to find out who saw him walk."
+            },
+            {"text": "The team finds a deep infection in his left foot and poor blood flow. Luis needs urgent surgery, antibiotics and treatment to improve circulation. The team corrects the record. His foot heals slowly, and he needs several follow-up visits. He keeps his leg."}
+          ],
+          "last": "I'm glad you got someone to me. I wish I'd never had to make that trip home."
+        }
+      }
+    ],
+    "return": "Several weeks later, Luis is back in the clinic. There's a fresh list of names in his shirt pocket."
+  }
+}

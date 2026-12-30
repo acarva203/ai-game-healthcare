@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"secondopinion/game"
+	"secondopinion/internal/results"
 	"secondopinion/internal/view"
 )
 
@@ -19,6 +20,8 @@ var (
 
 type app struct {
 	shift       *game.Shift
+	destination results.Destination
+	sharing     sharing
 	lastTap     tap
 	panel       string
 	returnFocus js.Value
@@ -34,6 +37,14 @@ type tap struct {
 func (p tap) repeats(previous tap) bool {
 	dx, dy := p.x-previous.x, p.y-previous.y
 	return p.at.Sub(previous.at) < 320*time.Millisecond && dx*dx+dy*dy < 24*24
+}
+
+func readingAction(action string) bool {
+	switch action {
+	case "why", "source", "tab", "transcript":
+		return true
+	}
+	return false
 }
 
 func query(selector string) js.Value { return document.Call("querySelector", selector) }
@@ -57,7 +68,7 @@ func (a *app) click(event js.Value) {
 	if event.Get("detail").Int() > 0 {
 		point := tap{event.Get("clientX").Int(), event.Get("clientY").Int(), time.Now()}
 		action := button.Get("dataset").Get("action").String()
-		if action != "why" && action != "tab" && action != "jump" && action != "transcript" && point.repeats(a.lastTap) {
+		if !readingAction(action) && action != "jump" && point.repeats(a.lastTap) {
 			return
 		}
 		a.lastTap = point
@@ -80,7 +91,16 @@ func (a *app) activate(button js.Value) {
 		}
 		return
 	}
+	if a.sharing.State == "" && e.Action != "save" {
+		a.chooseSharing(e.Action)
+		return
+	}
 	switch e.Action {
+	case "retry-share":
+		if a.sharing.State == failed {
+			a.sendResults()
+		}
+		return
 	case "pause", "record", "restart":
 		a.openPanel(e.Action, button)
 		return
@@ -91,7 +111,7 @@ func (a *app) activate(button js.Value) {
 		a.save(true)
 		return
 	}
-	reading := e.Action == "why" || e.Action == "tab" || e.Action == "transcript"
+	reading := readingAction(e.Action)
 	switch e.Action {
 	case "choose", "why":
 		i, err := strconv.Atoi(data.Get("index").String())
@@ -109,7 +129,7 @@ func (a *app) activate(button js.Value) {
 	if !a.shift.Apply(e) {
 		return
 	}
-	if before != a.shift.Visit {
+	if before != a.shift.Visit || (!reading && a.shift.Step == game.Callback) {
 		a.reading = bookmark{}
 	}
 	if reading {
@@ -117,7 +137,11 @@ func (a *app) activate(button js.Value) {
 	} else {
 		a.render(true)
 	}
-	a.save(e.Action == "choose")
+	if e.Action == "complete" && a.shift.Step == game.Complete && a.sharing.State == optedIn {
+		a.sendResults()
+	} else {
+		a.save(e.Action == "choose")
+	}
 }
 
 func (a *app) keydown(event js.Value) {
@@ -154,7 +178,7 @@ func (a *app) keydown(event js.Value) {
 	case "1", "2", "3":
 		selector = `[data-action="choose"][data-index="` + strconv.Itoa(int(key[0]-'1')) + `"]`
 	case "Enter":
-		if event.Get("target").Call("closest", "button, a, [tabindex='0']").Truthy() {
+		if event.Get("target").Call("closest", "#review, button, a, summary, [tabindex='0']").Truthy() {
 			return // keep native keyboard activation for focused controls
 		}
 		selector = ".next, .folder"
@@ -172,7 +196,8 @@ func (a *app) keydown(event js.Value) {
 }
 
 func main() {
-	a := &app{shift: game.NewShift()}
+	config := query("#results-config").Get("dataset")
+	a := &app{shift: game.NewShift(), destination: results.Destination{URL: config.Get("url").String(), Key: config.Get("key").String()}}
 	window.Get("history").Set("scrollRestoration", "manual")
 	root := query("#game")
 	on(root, "pointermove", func(event js.Value) {
@@ -223,10 +248,12 @@ func (a *app) updateReading(button js.Value, e game.Event) {
 		query("#announcement").Set("textContent", view.TabLabel(v.Tab))
 		return
 	}
-	i := e.Value.(int)
-	open := v.Expanded[i]
+	open := v.SourceOpen
+	if e.Action == "why" {
+		open = v.Expanded[e.Value.(int)]
+	}
 	button.Call("setAttribute", "aria-expanded", open)
-	reason := query("#why-" + strconv.Itoa(i))
+	reason := query("#" + button.Call("getAttribute", "aria-controls").String())
 	reason.Set("hidden", !open)
 	if open {
 		scrollIntoView(reason, "nearest")
@@ -255,9 +282,18 @@ func sectionTop(el js.Value) float64 {
 
 func (a *app) chart(portal js.Value) {
 	v := a.shift
-	if v.Step == game.Voicemail {
+	switch v.Step {
+	case game.Voicemail:
 		portal.Call("setAttribute", "aria-label", "Voice message")
 		portal.Set("innerHTML", view.HTML("voicemail", v))
+		return
+	case game.Callback, game.CallReply:
+		portal.Call("setAttribute", "aria-label", "Phone call")
+		portal.Set("innerHTML", view.HTML("call", v))
+		return
+	case game.Handover:
+		portal.Call("setAttribute", "aria-label", "Hospital update")
+		portal.Set("innerHTML", view.HTML("handover", v))
 		return
 	}
 	portal.Call("setAttribute", "aria-label", "Patient chart")
@@ -270,19 +306,32 @@ func (a *app) chart(portal js.Value) {
 
 func (a *app) render(moveFocus bool) {
 	v := a.shift
-	name := view.Screen(v.Step)
+	step := v.DisplayStep()
+	name := view.Screen(step)
 	title := v.Patient.Day + " " + v.Patient.Period
-	switch v.Step {
+	switch step {
 	case game.Voicemail:
 		title = v.Patient.VoicemailDay + " · Voice message from " + v.Patient.Name
+	case game.Callback, game.CallReply, game.Handover, game.ReturnVisit, game.Goodbye:
+		title = view.SceneTime(v.Visit) + " · " + v.Patient.Name
 	case game.Complete:
+		title = "Chart closed"
+	case game.Overview:
+		title = "Independent performance review · 1 of 2"
+	case game.Timeline:
+		title = "Independent performance review · 2 of 2"
+	case game.Reviewed:
 		title = "Visits complete"
 	}
+	consent := a.sharing.State == ""
+	if consent {
+		title = "Before your shift"
+	}
 	document.Set("title", "Second Opinion · "+title)
-	// Keep the three illustrated scenes loaded. Clear the controls on the
+	// Keep the illustrated scenes loaded. Clear the controls on the
 	// previous screen so they cannot receive focus or trigger an old action.
 	query("#game").Get("classList").Call("remove", "pointing")
-	for _, id := range []string{"reception", "room", "portal"} {
+	for _, id := range []string{"reception", "room", "portal", "review"} {
 		query("#"+id).Set("hidden", id != name)
 	}
 	screen := query("#" + name)
@@ -292,15 +341,27 @@ func (a *app) render(moveFocus bool) {
 	if name != "portal" {
 		query("#portal").Call("replaceChildren")
 	}
+	if name != "review" {
+		query("#review").Call("replaceChildren")
+	}
 	switch name {
+	case "review":
+		screen.Set("innerHTML", view.HTML("review", v))
 	case "reception":
-		desk := v.Step == game.Desk
+		desk := v.Step == game.Desk && !consent
 		query("#tray").Set("hidden", !desk)
 		query("#overlay").Set("hidden", desk)
-		if desk {
+		if consent {
+			query("#overlay").Set("innerHTML", view.HTML("consent", v))
+			enabled := a.destination.Enabled()
+			query("#sharing-info").Set("hidden", !enabled)
+			query("#sharing-unavailable").Set("hidden", enabled)
+			query(`[data-action="share"]`).Set("hidden", !enabled)
+		} else if desk {
 			query("#tray").Set("innerHTML", view.HTML("tray", v))
 		} else {
 			query("#overlay").Set("innerHTML", view.HTML("overlay", v))
+			a.showSharing()
 		}
 	case "room":
 		screen.Call("setAttribute", "aria-label", "Consultation with "+v.Patient.Name)
@@ -319,8 +380,8 @@ func (a *app) render(moveFocus bool) {
 	screen.Set("scrollTop", 0)
 	if moveFocus {
 		// Move focus to the group, never to a suggested response.
-		target := screen.Call("querySelector", ".decision, #dialogue, .slip, .folder, .voicemail")
-		if v.Step == game.Intake {
+		target := screen.Call("querySelector", ".decision, #dialogue, .slip, .folder, .message, .report h1")
+		if v.Step == game.Intake || v.Step == game.Callback {
 			target = query("#evidence")
 		} else if v.Step == game.Preview {
 			target = query("#note")
@@ -337,9 +398,13 @@ func (a *app) render(moveFocus bool) {
 		switch v.Step {
 		case game.Diagnosis:
 			jumpTo(query("#note"))
-		case game.Plan:
+		case game.Plan, game.CallReply:
 			jumpTo(query("#decision"))
 		}
 	}
-	query("#announcement").Set("textContent", view.Announcement(v.Visit))
+	if consent {
+		query("#announcement").Set("textContent", "Choose whether to share results before your shift.")
+	} else {
+		query("#announcement").Set("textContent", view.Announcement(v))
+	}
 }

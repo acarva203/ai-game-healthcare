@@ -130,7 +130,7 @@ func checkTuesdayRoutes(t *testing.T, monday *Shift) {
 				}
 				play(t, s, "complete")
 				s = checkpoint(t, s)
-				if s.Step != Desk || s.Patient.ID != "dev" || s.HasNext() || len(s.previous) != 3 ||
+				if s.Step != Desk || s.Patient.ID != "dev" || !s.HasNext() || len(s.previous) != 3 ||
 					!reflect.DeepEqual(s.previous[:2], monday.previous) || !slices.Equal(s.previous[2].Message, want) {
 					t.Fatal("completed Wednesday save did not retain earlier visits at Dev’s file")
 				}
@@ -168,14 +168,110 @@ func checkFridayRoutes(t *testing.T, friday *Shift) {
 				}
 				play(t, s, "complete")
 				s = checkpoint(t, s)
-				if s.Step != Complete || !reflect.DeepEqual(s.previous, friday.previous) || len(s.Visits()) != 4 {
-					t.Fatal("finishing Dev’s visit changed an earlier record")
+				if s.Step != Desk || s.Patient.ID != "luis" || s.HasNext() || len(s.previous) != 4 ||
+					!reflect.DeepEqual(s.previous[:3], friday.previous) || s.previous[3].LastReply != want.Reply ||
+					s.TranscriptOpen || len(s.Transcript) != 0 || len(s.Decisions) != 0 || s.Expanded != [2]bool{} {
+					t.Fatal("the four-visit save must resume at Luis’s file with the earlier records intact")
 				}
-				play(t, s, "new")
-				if !reflect.DeepEqual(s, NewShift()) {
-					t.Fatal("restart did not clear all four visits")
-				}
+				checkLuisRoutes(t, s)
 			}
+		}
+	}
+}
+
+// Every route to Luis allows either diagnosis and all three courses of care.
+// Share the four immutable records. Test save replay separately at every step.
+func checkLuisRoutes(t *testing.T, afterDev *Shift) {
+	t.Helper()
+	p := afterDev.Patient
+	for opener := range 3 {
+		for diagnosis := range 2 {
+			for phone := -1; phone < 2; phone++ {
+				s := &Shift{Visit: New(p), previous: afterDev.previous}
+				play(t, s, "file", "preview", "intro", "opening", opener, "diagnosis", diagnosis)
+				if s.Step != Plan || s.LastReply != p.Diagnosis[diagnosis].Reply || len(s.Available()) != 2 {
+					t.Fatal("diagnosis must change Luis’s understanding and leave both plans available")
+				}
+				want := p.Plan[1].Update
+				if phone == -1 {
+					play(t, s, 1)
+					if s.Next() != Handover || s.MorningEnd != 0 || len(s.Decisions) != 3 {
+						t.Fatal("assessment should go straight to the hospital update")
+					}
+				} else {
+					play(t, s, 0, "callback")
+					if s.Update != nil || s.LastReply != p.Salvage.Words || len(s.Available()) != 2 {
+						t.Fatal("discharge needs a second decision before any outcome")
+					}
+					play(t, s, phone)
+					response := p.Salvage.Responses[phone]
+					if s.Step != CallReply || s.LastReply != response.Reply || len(s.Decisions) != 4 || s.Decisions[2].Index != 0 {
+						t.Fatal("callback must retain the discharge and show Luis’s reply")
+					}
+					want = response.Update
+				}
+				if s.Update == nil || s.Update != want {
+					t.Fatal("wrong hospital update")
+				}
+				play(t, s, "handover", "returnVisit")
+				if s.LastReply != p.Opening[opener].Recall {
+					t.Fatal("follow-up did not recall the opening conversation")
+				}
+				play(t, s, "goodbye", "complete")
+				if s.Step != Complete || s.LastReply != want.Last || !slices.Equal(s.previous, afterDev.previous) {
+					t.Fatal("incorrect last line or changed earlier visit")
+				}
+				checkReview(t, s, phone)
+			}
+		}
+	}
+}
+
+func TestCompletedShift(t *testing.T) {
+	s := NewShift()
+	if s.Results() != nil {
+		t.Fatal("empty shift generated results")
+	}
+	play(t, s, "file", "intro", "opening", 1, "intake", "diagnosis", 0, 1, "goodbye", "complete",
+		"file", "intro", "opening", 2, "intake", "diagnosis", 0, 0, "complete",
+		"file", "preview", "intro", "opening", 0, "diagnosis", 1, 0, "complete",
+		"file", "preview", "intro", "opening", 2, "diagnosis", 0, 0, "complete")
+	for index, path := range [][]any{{1}, {0, "callback", "source", 0}, {0, "callback", 1}} {
+		run := checkpoint(t, s)
+		play(t, run, "file", "preview", "intro", "opening", 2, "diagnosis", 1)
+		play(t, run, path...)
+		play(t, run, "handover", "returnVisit", "goodbye")
+		if run.Results() != nil {
+			t.Fatal("summary generated before the last chart closed")
+		}
+		play(t, run, "complete")
+		run = checkpoint(t, run)
+		summary := run.Results()
+		want := []string{"immediate_assessment", "amputation", "callback_rescue"}[index]
+		if summary == nil || len(summary.Visits) != 5 || summary.Outcome != want || summary.Visits["luis"].Callback != index ||
+			summary.Visits["luis"].Source != []int{0, 1, 0}[index] || summary.Habit != []string{"compare_accounts", "verify_source", "act_before_discharge"}[index] {
+			t.Fatalf("invalid completed summary for route %d: %+v", index, summary)
+		}
+		if len(run.Visits()) != 5 || !reflect.DeepEqual(s.previous, run.previous) {
+			t.Fatal("lost earlier visits after closing the chart")
+		}
+		before := run.Visits()
+		for _, action := range []string{"review", "timeline", "review", "timeline", "reviewed", "review", "timeline", "reviewed"} {
+			play(t, run, action)
+			run = checkpoint(t, run)
+			if run.DisplayStep() != Step(action) || !reflect.DeepEqual(run.Visits(), before) {
+				t.Fatalf("reading %s changed the completed record or lost the page", action)
+			}
+		}
+		if !reflect.DeepEqual(summary, run.Results()) {
+			t.Fatal("review navigation changed shared choices")
+		}
+		play(t, run, "new")
+		if run.Results() != nil {
+			t.Fatal("previous results survived restart")
+		}
+		if !reflect.DeepEqual(run, NewShift()) {
+			t.Fatal("restart did not clear all five visits")
 		}
 	}
 }

@@ -23,6 +23,7 @@ func (a *app) openPanel(name string, opener js.Value) {
 	a.panel = name
 	panel.Set("innerHTML", view.HTML(name, a.shift))
 	if name == "pause" {
+		query("#share-preference").Set("hidden", a.sharing.State != optedIn)
 		fields := panel.Call("querySelectorAll", "input")
 		for i := 0; i < fields.Length(); i++ {
 			f := fields.Index(i)
@@ -53,6 +54,8 @@ func (a *app) closePanel() {
 
 func (a *app) panelAction(action string) {
 	switch action {
+	case "withdraw":
+		a.withdraw()
 	case "dismiss":
 		switch {
 		case a.panel == "recovery":
@@ -85,6 +88,7 @@ func (a *app) panelAction(action string) {
 		}
 		a.closePanel()
 		a.reading = bookmark{}
+		a.sharing = sharing{}
 		query("#saved").Set("textContent", "")
 		a.render(true)
 		a.save(false)
