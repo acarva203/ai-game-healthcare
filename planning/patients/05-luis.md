@@ -231,6 +231,6 @@ Luis takes out the old printout and smooths it on the desk.
 
 *The consultation ends. Close Luis's chart.*
 
-The playable shift ends here. [Return to the game](../../README.md#play-the-game).
+Choose **Read your review** to open the [independent performance review](../../README.md#independent-performance-review) for all five consultations.
 
 </details>

@@ -13,10 +13,19 @@ On Monday, meet Nora at 8:15 a.m. and Eli at 2:20 p.m. Both patients speak befor
 - Mina’s reactions arrive together in Wednesday’s voicemail transcript. Choose **Next file** to open Friday’s 9:00 a.m. appointment. Dev’s AI note uses Monday’s chart and Friday’s intake. Compare those entries with his account of the kitchen clean-down.
 - After Dev’s reply to the plan, choose **Next file** for Luis Alvarez at 9:15 a.m. Read his chart, invite him in, and choose how to respond. After he replies to your plan, choose **Continue**.
 - If Luis calls, compare what he says at 3:40 p.m. with the 9:10 a.m. summary. **Check the source of the note** expands in place. The morning transcript, intake and suggestions are also available. Only a spoken response answers the call.
-- Read the hospital update and choose **Continue to follow-up**. Hear Luis’s final words, then **Close chart**. **Read transcripts** opens a separate, collapsed record for each patient. Mina’s includes her voicemail. Luis’s includes his hospital update, follow-up and any call.
+- Read the hospital update and choose **Continue to follow-up**. Hear Luis’s final words, then choose **Close chart** and **Read your review**.
 - **Saved in this tab** means you can reload the same tab. If the browser blocks saving, keep the tab open and use **Try saving again**. If a record is unreadable, **Try again** leaves it intact. Starting over requires confirmation.
 
 Each visit records spoken choices, the conversation heard so far and the active chart tab and explanations at each decision. The game sends no play data to a service.
+
+## Independent performance review
+
+The report runs locally in Go. [Review logic](game/review.go) matches each recorded decision to the finding written for that response in the patient’s JSON file. It uses the decision type to account for Nora’s and Mina’s optional extra exchanges. Timing, chart tabs and opened explanations never determine a finding.
+
+1. **Two decisions on Friday** selects one of four comparisons of Dev’s and Luis’s plans. Nora, Eli, Mina and Dev each get a separate account of what came up in conversation, the diagnosis and the care decision. Expand **Your words** for the two selected lines or **Read transcripts** for the complete conversations.
+2. **Luis’s timeline** compares the 9:10 a.m. summary with the 9:15 a.m. visit. Only a recorded phone response adds the 3:40 p.m. call. The hospital findings come later. The final habit draws on the call, Luis’s assessment, the certainty of an explanation or the fit of Eli’s booking, in that order.
+
+**Earlier visits** returns to page one. **Finish review** leaves the review and the five collapsed transcripts available until a confirmed restart. Mina’s record includes her voicemail. Luis’s includes his hospital update, follow-up and any call. Reading the report never changes a patient’s record.
 
 ## Build and test in Go
 
@@ -35,6 +44,8 @@ Open [dist/Second-Opinion.html](dist/Second-Opinion.html) in a current browser w
 
 The tests cover 663,552 combined paths through [Nora](../planning/patients/01-nora.md), [Eli](../planning/patients/02-eli.md), [Mina](../planning/patients/03-mina.md), [Dev](../planning/patients/04-dev.md) and [Luis](../planning/patients/05-luis.md). They check both bookings, the timing of the AI suggestions, all four voicemail versions, transcript visibility and save replay. Luis’s 18 paths combine three openings, two diagnoses and three outcomes. Run `go test ./game -run TestLuisDecisionBoundaries` to check the callback, source controls, hospital updates and reloads independently. For static checks run `go vet ./...` and `GOOS=js GOARCH=wasm go vet ./cmd/browser` from this directory.
 
+Every combined path builds a [review](game/review_test.go) and checks its findings against the completed visits. For a quick check of the Friday comparison, final habit, page navigation and saved reports, run `go test ./game -run 'TestReviewFindings|TestCompletedShift'`.
+
 With Node.js installed, you can also test storage failures, retries and recovery under Go’s WebAssembly runner. These tests use an isolated store.
 
 ```sh
@@ -48,12 +59,13 @@ GOOS=js GOARCH=wasm go test -exec="$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./
 | Patient dialogue, intake, suggested diagnosis, treatment and references | [Nora](game/nora.json), [Eli](game/eli.json), [Mina](game/mina.json), [Dev](game/dev.json) and [Luis](game/luis.json), embedded by [game/patient.go](game/patient.go) |
 | Branches and individual decisions | [game/visit.go](game/visit.go) |
 | Appointment order, completed visits and replay | [game/shift.go](game/shift.go) |
+| Independent review, Friday comparison and final habit | [game/review.go](game/review.go) and [review template](internal/view/review.gohtml) |
 | Screen layouts and control labels | [Go templates](internal/view/screens.gohtml), [view helpers](internal/view/view.go) and [game.css](game.css) |
 | Keyboard and pointer input, focus and chart navigation | [cmd/browser/main_js.go](cmd/browser/main_js.go) |
 | Pause, reading preferences and restart confirmation | [cmd/browser/panel_js.go](cmd/browser/panel_js.go) |
 | Session storage, reading position and recovery | [cmd/browser/session_js.go](cmd/browser/session_js.go) |
 
-The game can resume earlier saves in the same tab at the same address. If you finished an earlier build after Nora, Eli, Mina or Dev, the next patient’s file will be waiting on the desk.
+The game can resume earlier saves in the same tab at the same address. If you finished an earlier build after Nora, Eli, Mina or Dev, the next patient’s file will be waiting on the desk. An earlier save that ended after Luis opens at **Read your review**. A reload during the review restores the current page, reading position and expanded quotes when storage is available.
 
 ### Artwork and credits
 

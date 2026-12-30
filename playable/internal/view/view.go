@@ -13,6 +13,9 @@ import (
 //go:embed screens.gohtml
 var markup string
 
+//go:embed review.gohtml
+var reviewMarkup string
+
 var tabs = []string{"intake", "transcript", "reference"}
 
 var tabLabels = map[string]string{
@@ -119,7 +122,7 @@ var screens = template.Must(template.New("screens").Funcs(template.FuncMap{
 	"sceneTime":       SceneTime,
 	"spoken":          spoken,
 	"latest":          latest,
-}).Parse(markup))
+}).Parse(markup + reviewMarkup))
 
 func HTML(name string, v *game.Shift) string {
 	var out strings.Builder
@@ -131,8 +134,10 @@ func HTML(name string, v *game.Shift) string {
 
 func Screen(step game.Step) string {
 	switch step {
-	case game.Desk, game.File, game.Complete:
+	case game.Desk, game.File, game.Complete, game.Reviewed:
 		return "reception"
+	case game.Overview, game.Timeline:
+		return "review"
 	case game.Preview, game.Intake, game.Diagnosis, game.Plan, game.Voicemail, game.Callback, game.CallReply, game.Handover:
 		return "portal"
 	default:
@@ -142,15 +147,22 @@ func Screen(step game.Step) string {
 
 // Announcement summarizes just the new lines, including stage directions,
 // without having a screen reader recite the transcript on each move.
-func Announcement(v *game.Visit) string {
+func Announcement(s *game.Shift) string {
+	v := s.Visit
 	p := v.Patient
-	switch v.Step {
+	switch s.DisplayStep() {
 	case game.Desk:
 		return p.Day + " " + p.Period + ". Open " + p.Name + "’s file."
 	case game.File:
 		return p.Name + ", " + p.Day + " at " + p.Appointment + " " + actionLabels[v.Next()] + "."
 	case game.Complete:
-		return "Visits complete. You can read each transcript or start a new session."
+		return "Chart closed. Your independent performance review is ready."
+	case game.Overview:
+		return "Independent performance review. Page 1 of 2. Two decisions on Friday."
+	case game.Timeline:
+		return "Independent performance review. Page 2 of 2. Luis Alvarez and the morning note."
+	case game.Reviewed:
+		return "Visits complete. You can reread your review, read the transcripts or start a new session."
 	case game.Preview:
 		if len(v.Transcript) > 0 {
 			return p.Name + "’s chart. Return to the consultation when ready."

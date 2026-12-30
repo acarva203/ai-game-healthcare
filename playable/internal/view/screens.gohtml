@@ -87,7 +87,7 @@
 
 {{define "overlay"}}
 {{$file := eq .Step "file"}}
-<div class="slip" {{if $file}}role="dialog" aria-modal="true"{{end}} aria-labelledby="slip-title">
+<div class="slip{{if eq .DisplayStep "reviewed"}} finished{{end}}" {{if $file}}role="dialog" aria-modal="true"{{end}} aria-labelledby="slip-title">
   <div class="facility">General Hospital<span>Outpatient clinic</span></div>
   {{if $file}}
     <h1 id="slip-title">Patient intake</h1>
@@ -98,13 +98,22 @@
     {{if eq (len .Visits) 1}}<p>You’re the clinician. Choose the words you want to say. Once you speak, the line stands.</p>{{end}}
     {{template "next" .}}
     <button class="close secondary" data-action="desk" aria-keyshortcuts="Escape">Put file back</button>
+  {{else if eq .DisplayStep "complete"}}
+    <h1 id="slip-title">Chart closed</h1>
+    <dl>
+      <div><dt>Patient</dt><dd>{{.Patient.ChartName}}</dd></div>
+      <div><dt>Follow-up</dt><dd>Complete</dd></div>
+    </dl>
+    <p>Your independent performance review covers all five consultations. It brings together what you said, what the patients told you and what happened next.</p>
+    <button type="button" data-action="review" class="next">Read your review {{template "arrow"}}</button>
   {{else}}
     <h1 id="slip-title">Visits complete</h1>
     <dl>
       {{range .Visits}}<div><dt>{{.Patient.Day}}, {{.Patient.Appointment}}</dt><dd>{{.Patient.Name}}</dd></div>{{end}}
     </dl>
     <p>{{range .Visits}}{{if .Booking}}{{.Patient.Name}}’s ear clinic booking was for {{.Booking}} {{end}}{{end}}Transcripts include {{range .Visits}}{{if .Message}}{{.Patient.Name}}’s {{.Patient.VoicemailDay}} message{{end}}{{end}} and {{.Patient.Name}}’s hospital update.</p>
-    <button type="button" data-action="record" class="next">Read transcripts {{template "arrow"}}</button>
+    <button type="button" data-action="review" class="next">Reread review {{template "arrow"}}</button>
+    <button type="button" data-action="record" class="secondary">Read transcripts</button>
     <button type="button" data-action="restart" class="secondary">Start a new session</button>
   {{end}}
 </div>

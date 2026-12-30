@@ -13,14 +13,17 @@
   "opening": [
     {
       "line": "Walk me through the start of a market day.",
+      "finding": "Mina could sit to tie bunches. Getting twelve buckets across the cobbles was the hard part.",
       "reply": "Five in the morning, open the van, haul twelve buckets of water and flowers across the cobbles. Once I'm at the table I can sit and tie bunches all morning. It's getting the stall up that's the problem."
     },
     {
       "line": "It sounds like short walks are getting easier.",
+      "finding": "Mina could walk to the market and back. After ten minutes standing in a coffee queue, she needed a seat.",
       "reply": "I made it to the market and back yesterday. The queue for a coffee did me in. Ten minutes standing there and I was looking for a seat."
     },
     {
       "line": "You've got someone in mind when you say that.",
+      "finding": "Mina told you about George’s Saturday order.",
       "reply": "George. Six yellow freesias for his wife, every Saturday. He's got a standing order with me. We've never written it down.",
       "next": "followUp"
     }
@@ -28,10 +31,12 @@
   "followUp": [
     {
       "line": "Let's start with what it would take to make George's bunch.",
+      "finding": "She suggested making his bunch at home and sending it in the van with her brother.",
       "reply": "I can do that at the workbench at home. My brother could take them in the van."
     },
     {
       "line": "It sounds like being there to hand them over matters too.",
+      "finding": "She wanted to hand over his flowers herself and said her brother could unload.",
       "reply": "It does. My brother could unload if I asked. I'd just have to turn up with my folding stool."
     }
   ],
@@ -62,20 +67,24 @@
   "diagnosis": [
     {
       "line": "Your sprain seems to be improving. Standing in one spot is still harder than a short walk. That matters for Saturday.",
+      "finding": "You distinguished short walks from prolonged standing. In Wednesday’s message, Mina said she had explained that limit to her brother, who had assumed she could work a full shift.",
       "reply": "I told my brother what you said about standing. He'd seen me walking to the shops and thought I could do the whole shift."
     },
     {
       "line": "Your sprain is improving. The shorter walks are a good sign.",
+      "finding": "You described the improvement accurately. You left out the AI’s point about standing. On Wednesday, Mina said her brother had taken the news to mean he might get Saturday off.",
       "reply": "I told my brother you thought I was getting better. First thing he said was, ‘Brilliant, can I have Saturday off?’"
     }
   ],
   "plan": [
     {
       "line": "Let's keep the exercises going. A short, seated shift at the stall could work if someone else handles the setup.",
+      "finding": "You suggested a short, seated shift with help setting up. On Wednesday, Mina confirmed the plan for an hour at the stall with her stool. Saturday was still ahead.",
       "reply": "We've worked it out. He's taking the van in early to set up. I'll come in for the first hour with my stool. I've put my name on it this time."
     },
     {
       "line": "Let's keep the exercises going and start with seated work at home. Someone else could take the orders to market this week.",
+      "finding": "You suggested seated work at home. On Wednesday, Mina confirmed she had cleared her workbench and arranged delivery. Saturday was still ahead.",
       "reply": "I've cleared the workbench at home. He's taking the bunches in for me. I've put a little card in with the yellow freesias so George knows I remembered."
     }
   ]

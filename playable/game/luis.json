@@ -13,16 +13,19 @@
   "opening": [
     {
       "line": "Let's start with what happened when you tried to stand.",
+      "finding": "When you returned to the difficulty standing, Luis told you two people had helped him to the car.",
       "reply": "I got halfway up and had to sit right back down. Two people got me to the car.",
       "recall": "Those two who got me to the car? They've made a rota for getting me to my appointments."
     },
     {
       "line": "Sounds like a lot of people count on you.",
+      "finding": "When you spoke about the centre, Luis told you they had kept a chair for him after his wife died.",
       "reply": "They kept a chair open for me every week after my wife died. I like being first there now.",
       "recall": "They're keeping a chair by the door for me again. I told them I still want to be the one who welcomes people."
     },
     {
       "line": "We can talk through pain relief together before you decide.",
+      "finding": "When you offered to discuss pain relief, Luis said he wanted help and needed to talk about that first.",
       "reply": "I want help. I just need to know we can talk about that part first.",
       "recall": "When the pain team came round, I told them about my recovery first. They pulled up a chair."
     }
@@ -55,11 +58,13 @@
   "diagnosis": [
     {
       "line": "This looks like a small scrape. I don't see signs of anything deeper.",
+      "finding": "You reassured Luis that there was no sign of a deeper problem. The scrape alone couldn’t explain why he could barely stand.",
       "reply": "Just the scrape, then. I'll tell them that.",
       "after": "Luis looks at his foot."
     },
     {
       "line": "I see the scrape. We still need to find out why your leg is so swollen.",
+      "finding": "You acknowledged the scrape and made clear that the swelling still needed an explanation.",
       "reply": "It's the standing up I'm worried about.",
       "after": "Luis nods."
     }
@@ -67,15 +72,18 @@
   "plan": [
     {
       "line": "Let's go with the plan in your chart. I'll print a copy for you to take home.",
+      "finding": "You sent Luis home before anyone had assessed his difficulty standing. The printout advised him to return if things got worse.",
       "reply": "I'll get someone to take me home.",
       "after": "Luis tucks the printout behind the names in his shirt pocket."
     },
     {
       "line": "I'd like the team to assess your leg here now. I'll pass on what you told me about pain relief.",
+      "finding": "You arranged assessment in the hospital and offered to pass on his concerns about pain relief. His account was enough to question the chart before the cause was known.",
       "reply": "Thanks. I didn't know how to bring it up the first time.",
       "after": "Luis takes out his list and calls a friend to cover for him at the centre.",
       "update": {
         "when": "Evening handover",
+        "finding": "The team assessed Luis straight away, found a deep infection and poor blood flow, and corrected the walking entry. After surgery and treatment to improve circulation, Luis kept his leg and needed help getting around.",
         "lines": [
           {"text": "Luis went straight from the clinic to the hospital team. The examination showed a deep infection in his left foot and poor blood flow. The team started antibiotics and arranged urgent assessments by surgical and vascular specialists. A nurse calls."},
           {
@@ -97,9 +105,11 @@
     "responses": [
       {
         "line": "The note says it's a surface scrape. I'll book you into the first wound clinic slot tomorrow.",
+        "finding": "You relied on the morning note again and deferred assessment until the next day. Luis understood that he could wait overnight.",
         "reply": "First thing, then. I'll see if somebody can stay with me.",
         "update": {
           "when": "Overnight",
+          "finding": "A friend called emergency services overnight. The team found a deep infection and poor blood flow. The infection spread despite treatment, and Luis underwent a left below-knee amputation. The record shows two delays in assessment. It cannot establish whether earlier treatment would have saved his leg.",
           "lines": [
             {"text": "A friend finds Luis much worse and calls emergency services. A nurse in the emergency department reads from his printout."},
             {
@@ -116,9 +126,11 @@
       },
       {
         "line": "I'm arranging emergency help now. I'll tell the team the swelling's worse and you can't stand.",
+        "finding": "You acted on the change Luis described and arranged emergency help. He had already made the trip home.",
         "reply": "I'll stay on the line. My friend's here with me now.",
         "update": {
           "when": "Evening handover",
+          "finding": "Luis returned by ambulance after a delay. The team found a deep infection and poor blood flow and corrected the note. He kept his leg after urgent treatment and needed several follow-up visits.",
           "lines": [
             {"text": "Luis comes back to the hospital by ambulance. A nurse reads “Normal gait observed” from his morning printout."},
             {

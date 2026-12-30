@@ -221,6 +221,7 @@ func checkLuisRoutes(t *testing.T, afterDev *Shift) {
 				if s.Step != Complete || s.LastReply != want.Last || !slices.Equal(s.previous, afterDev.previous) {
 					t.Fatal("incorrect last line or changed earlier visit")
 				}
+				checkReview(t, s, phone)
 			}
 		}
 	}
@@ -240,6 +241,14 @@ func TestCompletedShift(t *testing.T) {
 		run = checkpoint(t, run)
 		if len(run.Visits()) != 5 || !reflect.DeepEqual(s.previous, run.previous) {
 			t.Fatal("lost earlier visits after closing the chart")
+		}
+		before := run.Visits()
+		for _, action := range []string{"review", "timeline", "review", "timeline", "reviewed", "review", "timeline", "reviewed"} {
+			play(t, run, action)
+			run = checkpoint(t, run)
+			if run.DisplayStep() != Step(action) || !reflect.DeepEqual(run.Visits(), before) {
+				t.Fatalf("reading %s changed the completed record or lost the page", action)
+			}
 		}
 		play(t, run, "new")
 		if !reflect.DeepEqual(run, NewShift()) {

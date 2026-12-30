@@ -19,7 +19,7 @@ func TestClinicianScreens(t *testing.T) {
 	show := func(name string, want ...string) string {
 		t.Helper()
 		page := html.UnescapeString(HTML(name, v))
-		if Announcement(v.Visit) == "" || strings.Contains(page, "ZgotmplZ") {
+		if Announcement(v) == "" || strings.Contains(page, "ZgotmplZ") {
 			t.Fatalf("invalid %s at %s", name, v.Step)
 		}
 		for _, text := range want {
@@ -118,7 +118,7 @@ func TestClinicianScreens(t *testing.T) {
 		t.Fatal("the stacked chart should lead with both suggestions")
 	}
 	for _, hidden := range []string{mina.Greeting, mina.Arrival, "Transcript", "Explain your diagnosis", `data-action="choose"`, "View AI suggestions"} {
-		if strings.Contains(early, hidden) || strings.Contains(Announcement(v.Visit), hidden) {
+		if strings.Contains(early, hidden) || strings.Contains(Announcement(v), hidden) {
 			t.Fatalf("early chart revealed %q", hidden)
 		}
 	}
@@ -146,7 +146,7 @@ func TestClinicianScreens(t *testing.T) {
 	act("tab", "transcript")
 	act("choose", 0)
 	plan := show("chart", mina.Diagnosis[0].Line, "Explain your plan", mina.Plan[1].Line)
-	if strings.Contains(plan, mina.Diagnosis[0].Reply) || strings.Contains(Announcement(v.Visit), mina.Diagnosis[0].Reply) {
+	if strings.Contains(plan, mina.Diagnosis[0].Reply) || strings.Contains(Announcement(v), mina.Diagnosis[0].Reply) {
 		t.Fatal("Mina’s Wednesday message was given on Tuesday")
 	}
 	act("choose", 1)
@@ -201,7 +201,7 @@ func TestClinicianScreens(t *testing.T) {
 		t.Fatal("the AI note should precede both blank fields on the stacked layout")
 	}
 	for _, hidden := range []string{luis.Greeting, call.Words, "3:40", "amputated", "deep infection", "salvage", `data-action="choose"`} {
-		if strings.Contains(early, hidden) || strings.Contains(Announcement(v.Visit), hidden) {
+		if strings.Contains(early, hidden) || strings.Contains(Announcement(v), hidden) {
 			t.Fatalf("early chart leaked %q", hidden)
 		}
 	}
@@ -244,8 +244,39 @@ func TestClinicianScreens(t *testing.T) {
 	show("dialogue", call.Return, luis.Opening[1].Recall, "Continue")
 	act("goodbye", nil)
 	show("dialogue", call.Responses[0].Update.Action, call.Responses[0].Update.Last, "Close chart")
+	if strings.TrimSpace(HTML("review", v)) != "" {
+		t.Fatal("the report must wait for Luis’s final line and a closed chart")
+	}
 	act("complete", nil)
-	completed := show("overlay", "Nora", "Eli", "Mina", "Dev", "Luis", "Tuesday, 8:15 a.m.", "Mina’s Wednesday message", "Read transcripts", "Start a new session")
+	closed := show("overlay", "Chart closed", "Read your review")
+	if strings.Count(closed, "<button") != 1 || strings.Contains(closed, "amputated") {
+		t.Fatal("closing the chart should offer just the independent review")
+	}
+	act("review", nil)
+	report := show("review", "Independent performance review", "Page 1 of 2", "Two decisions on Friday",
+		"Nora", "Eli", "Mina", "Dev", "Patient first", "AI first", "Your words to Nora", "Luis’s timeline",
+		nora.FollowUp[1].Finding, nora.Plan[1].Line, eli.Diagnosis[1].Finding, eli.Plan[1].Finding,
+		mina.FollowUp[1].Finding, mina.Plan[1].Finding, dev.Opening[2].Finding, dev.Plan[1].Finding)
+	if Screen(v.DisplayStep()) != "review" || strings.Count(report, "<details>") != 4 || strings.Contains(report, "<details open") {
+		t.Fatal("expected four collapsed pairs of spoken lines on a separate page")
+	}
+	for _, hidden := range []string{dev.Plan[0].Line, eli.Plan[0].Line, mina.Plan[0].Finding, nora.Opening[2].Finding,
+		"amputated", "SecondOpinion MD", "data-action=\"choose\"", "score", "grade"} {
+		if strings.Contains(report, hidden) {
+			t.Fatalf("page one revealed %q", hidden)
+		}
+	}
+	act("timeline", nil)
+	timeline := show("review", "Page 2 of 2", "Luis Alvarez", call.NoteTime, luis.SuggestionBasis, "Friday, 9:15 a.m.", luis.Greeting,
+		luis.Opening[1].Finding, luis.Diagnosis[1].Line, luis.Plan[0].Line, call.CallTime, call.Words,
+		call.Responses[0].Line, call.Responses[0].Finding, "two delays", "cannot establish", call.Responses[0].Update.Last,
+		"One habit to practise", "Earlier visits", "Finish review")
+	if strings.Contains(timeline, call.Responses[1].Line) || strings.Contains(timeline, "kept his leg") ||
+		strings.Index(timeline, "deep infection") < strings.Index(timeline, "What happened later") {
+		t.Fatal("review confused the clinical decisions with another route or later findings")
+	}
+	act("reviewed", nil)
+	completed := show("overlay", "Nora", "Eli", "Mina", "Dev", "Luis", "Tuesday, 8:15 a.m.", "Mina’s Wednesday message", "Read transcripts", "Reread review", "Start a new session")
 	if strings.Contains(completed, `data-action="new"`) {
 		t.Fatal("the visit can only be cleared from the confirmation dialog")
 	}

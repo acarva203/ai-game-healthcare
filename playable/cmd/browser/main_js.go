@@ -162,7 +162,7 @@ func (a *app) keydown(event js.Value) {
 	case "1", "2", "3":
 		selector = `[data-action="choose"][data-index="` + strconv.Itoa(int(key[0]-'1')) + `"]`
 	case "Enter":
-		if event.Get("target").Call("closest", "button, a, summary, [tabindex='0']").Truthy() {
+		if event.Get("target").Call("closest", "#review, button, a, summary, [tabindex='0']").Truthy() {
 			return // keep native keyboard activation for focused controls
 		}
 		selector = ".next, .folder"
@@ -289,21 +289,28 @@ func (a *app) chart(portal js.Value) {
 
 func (a *app) render(moveFocus bool) {
 	v := a.shift
-	name := view.Screen(v.Step)
+	step := v.DisplayStep()
+	name := view.Screen(step)
 	title := v.Patient.Day + " " + v.Patient.Period
-	switch v.Step {
+	switch step {
 	case game.Voicemail:
 		title = v.Patient.VoicemailDay + " · Voice message from " + v.Patient.Name
 	case game.Callback, game.CallReply, game.Handover, game.ReturnVisit, game.Goodbye:
 		title = view.SceneTime(v.Visit) + " · " + v.Patient.Name
 	case game.Complete:
+		title = "Chart closed"
+	case game.Overview:
+		title = "Independent performance review · 1 of 2"
+	case game.Timeline:
+		title = "Independent performance review · 2 of 2"
+	case game.Reviewed:
 		title = "Visits complete"
 	}
 	document.Set("title", "Second Opinion · "+title)
-	// Keep the three illustrated scenes loaded. Clear the controls on the
+	// Keep the illustrated scenes loaded. Clear the controls on the
 	// previous screen so they cannot receive focus or trigger an old action.
 	query("#game").Get("classList").Call("remove", "pointing")
-	for _, id := range []string{"reception", "room", "portal"} {
+	for _, id := range []string{"reception", "room", "portal", "review"} {
 		query("#"+id).Set("hidden", id != name)
 	}
 	screen := query("#" + name)
@@ -313,7 +320,12 @@ func (a *app) render(moveFocus bool) {
 	if name != "portal" {
 		query("#portal").Call("replaceChildren")
 	}
+	if name != "review" {
+		query("#review").Call("replaceChildren")
+	}
 	switch name {
+	case "review":
+		screen.Set("innerHTML", view.HTML("review", v))
 	case "reception":
 		desk := v.Step == game.Desk
 		query("#tray").Set("hidden", !desk)
@@ -340,7 +352,7 @@ func (a *app) render(moveFocus bool) {
 	screen.Set("scrollTop", 0)
 	if moveFocus {
 		// Move focus to the group, never to a suggested response.
-		target := screen.Call("querySelector", ".decision, #dialogue, .slip, .folder, .message")
+		target := screen.Call("querySelector", ".decision, #dialogue, .slip, .folder, .message, .report h1")
 		if v.Step == game.Intake || v.Step == game.Callback {
 			target = query("#evidence")
 		} else if v.Step == game.Preview {
@@ -362,5 +374,5 @@ func (a *app) render(moveFocus bool) {
 			jumpTo(query("#decision"))
 		}
 	}
-	query("#announcement").Set("textContent", view.Announcement(v.Visit))
+	query("#announcement").Set("textContent", view.Announcement(v))
 }

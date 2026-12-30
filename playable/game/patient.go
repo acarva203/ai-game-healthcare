@@ -10,6 +10,7 @@ type Response struct {
 	Line, Action, Reply, After, Next string
 	Booking                          string
 	Recall                           string
+	Finding                          string
 	Update                           *HospitalUpdate
 }
 
@@ -18,6 +19,7 @@ type HospitalUpdate struct {
 	When         string
 	Lines        []Line
 	Action, Last string
+	Finding      string
 }
 
 type SalvageCase struct {

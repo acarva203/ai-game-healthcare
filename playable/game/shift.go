@@ -2,11 +2,17 @@ package game
 
 import "encoding/json"
 
-// Only the current visit can accept events. A completed visit stays available
-// for its transcript and the eventual independent performance review.
+const (
+	Overview Step = "review"
+	Timeline Step = "timeline"
+	Reviewed Step = "reviewed"
+)
+
+// Reading the review never changes a visit or adds a clinical decision.
 type Shift struct {
 	*Visit
-	previous []*Visit
+	previous     []*Visit
+	reviewEvents []Event
 }
 
 var appointments = [...]func() *Patient{Nora, Eli, Mina, Dev, Luis}
@@ -21,12 +27,43 @@ func (s *Shift) Visits() []*Visit {
 	return append(append([]*Visit{}, s.previous...), s.Visit)
 }
 
+// The final visit stays complete throughout the read-only review.
+func (s *Shift) DisplayStep() Step {
+	if n := len(s.reviewEvents); n > 0 {
+		return Step(s.reviewEvents[n-1].Action)
+	}
+	return s.Step
+}
+
 func (s *Shift) Apply(e Event) bool {
-	if e.Action == "new" {
-		if s.Step != Complete || e.Value != nil || e.Time <= 0 {
+	if s.Step == Complete {
+		if e.Value != nil || e.Time <= 0 {
 			return false
 		}
-		*s = *NewShift()
+		current := s.DisplayStep()
+		switch Step(e.Action) {
+		case Overview:
+			if current != Complete && current != Timeline && current != Reviewed {
+				return false
+			}
+		case Timeline:
+			if current != Overview {
+				return false
+			}
+		case Reviewed:
+			if current != Timeline {
+				return false
+			}
+		case "new":
+			if current != Reviewed {
+				return false
+			}
+			*s = *NewShift()
+			return true
+		default:
+			return false
+		}
+		s.reviewEvents = append(s.reviewEvents, e)
 		return true
 	}
 	if !s.Visit.Apply(e) {
@@ -46,7 +83,7 @@ func (s *Shift) Save() ([]byte, error) {
 	for _, v := range s.Visits() {
 		events = append(events, v.events...)
 	}
-	return json.Marshal(events)
+	return json.Marshal(append(events, s.reviewEvents...))
 }
 
 func RestoreShift(data []byte) (*Shift, error) {

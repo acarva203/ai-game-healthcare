@@ -11,7 +11,7 @@ The AI suggests a diagnosis and a treatment plan for each patient. You decide wh
 3. For Nora and Eli, choose **Read intake**, then **View AI suggestions** when you’re ready. Open either **Why** explanation if you want it. Explain your diagnosis and plan separately.
 4. Choose **Next file** after Nora and again after Eli. For Mina, **Open chart** shows both suggestions right away. Select **Invite Mina in**, listen to her story and respond. Then choose **Return to chart** to explain your diagnosis and plan.
 5. Read Mina’s Wednesday voicemail and choose **Next file**. On Friday, see Dev first, then choose **Next file** for Luis. Both charts show the AI’s suggestions before you invite the patient in. Hear each patient’s reply to your diagnosis before choosing a plan.
-6. After Luis’s appointment, choose **Continue**. If a call comes in, you can check the note’s source before answering. Read the hospital update and see Luis at follow-up. **Close chart** opens the completed shift, where you can read individual transcripts or start again.
+6. After Luis’s appointment, choose **Continue**. If a call comes in, you can check the note’s source before answering. Read the hospital update and see Luis at follow-up. After his final line, choose **Close chart** and then **Read your review**.
 
 | Appointment | Patient | What to listen for |
 |---|---|---|
@@ -23,13 +23,22 @@ The AI suggests a diagnosis and a treatment plan for each patient. You decide wh
 
 The game runs offline without an account or API key. The patients and AI suggestions are scripted. This is a fictional learning exercise. The optional clinical references open external websites.
 
+## Independent performance review
+
+Your two-page review draws on the words you chose in all five consultations. It gives separate feedback on diagnosis and care, without a score or grade.
+
+- **Two decisions on Friday** compares your plans for Dev and Luis. The first page then covers Nora, Eli, Mina and Dev. Expand **Your words** under any name to see exactly how you explained the diagnosis and plan.
+- **Luis’s timeline** places the morning AI summary beside Luis’s account. It includes the phone conversation only if it happened, then the hospital outcome you saw and one habit to practise.
+
+Choose **Earlier visits** to return to the first page or **Finish review** to close the document. You can reread it and open each transcript until you confirm a new session.
+
 ## Controls and progress
 
 - Click or tap a response, or press its number. **Tab** moves focus and **Enter** or **Space** selects a focused control.
 - **Pause** or **Escape** opens reading preferences during a visit. You can enlarge text or reduce motion. On the appointment slip, **Escape** puts the file back.
 - Transcripts start closed. Choose **Show transcript** to see the exchange so far. During Mina’s, Dev’s and Luis’s conversations, **View chart** lets you check the original note without choosing a response.
 - When **Saved in this tab** appears, you can reload the same tab and continue. If the browser blocks storage, keep the tab open. Starting over clears all visits after confirmation.
-- If you finished the previous build after Dev’s visit, reload the updated game at the same address in the same tab. With your save available, Luis’s file will be on the desk.
+- If you already finished Luis’s visit in the previous build, reload the updated file at the same address in the same tab. With the save available, you can go straight to **Read your review**.
 
 ## Build from source
 
@@ -43,12 +52,12 @@ go run .
 
 Open `playable/dist/Second-Opinion.html`. To run a local preview, use `go run . -serve 8620` from `playable/` and visit [the local game](http://127.0.0.1:8620/).
 
-The [developer guide](playable/README.md) covers the WebAssembly build, tests and artwork credits. The playable story ends with Luis. The independent performance review is planned for a later build.
+The [developer guide](playable/README.md) covers the WebAssembly build, review logic, tests and artwork credits.
 
 <details>
 <summary>Case scripts and test coverage · contains spoilers</summary>
 
-The Go tests cover 16 routes through [Nora’s visit](planning/patients/01-nora.md), 12 through [Eli’s](planning/patients/02-eli.md), 16 through [Mina’s](planning/patients/03-mina.md), 12 through [Dev’s](planning/patients/04-dev.md) and 18 through [Luis’s](planning/patients/05-luis.md). They exercise all 663,552 combinations of spoken choices and check saved progress between appointments.
+The Go tests cover 16 routes through [Nora’s visit](planning/patients/01-nora.md), 12 through [Eli’s](planning/patients/02-eli.md), 16 through [Mina’s](planning/patients/03-mina.md), 12 through [Dev’s](planning/patients/04-dev.md) and 18 through [Luis’s](planning/patients/05-luis.md). They check the review for each of the 663,552 combinations of spoken choices and test saved progress between appointments.
 
 How you explain the diagnosis shapes the opening of Mina’s Wednesday message. Your plan determines how she’ll handle Saturday’s market. Together these choices produce four possible voicemails.
 
