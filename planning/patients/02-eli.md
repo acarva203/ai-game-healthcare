@@ -1,5 +1,7 @@
 # Eli · Monday afternoon
 
+> **Archived patient draft.** Read the [complete game script](../Second-Opinion-Complete-Script.docx) for the current dialogue, outcomes and review.
+
 *General hospital · Outpatient clinic · Monday, 2:20 p.m.*
 
 You're the clinician. Choose each response once and open the matching reply.

@@ -2,6 +2,8 @@
 
 Download [the standalone version](dist/Second-Opinion.html) and open it in a browser. The file contains the artwork, dialogue and game logic. All five visits run offline. The optional NHS and NICE reference links open websites.
 
+For a read-through, download the [complete Word script](../planning/Second-Opinion-Complete-Script.docx). It covers all five visits, the outcomes and the independent review. The [archive](../ARCHIVE.md) lists the earlier drafts.
+
 ## Play
 
 Before Nora, choose **Play without sharing** or **Share and play**. On Monday, meet Nora at 8:15 a.m. and Eli at 2:20 p.m. Both patients speak before the AI appears. After Eli receives his booking card, **Next file** brings you to Tuesday’s appointment with Mina. The suggestions and explanations are scripted for these fictional consultations.
@@ -42,7 +44,7 @@ Open [dist/Second-Opinion.html](dist/Second-Opinion.html) in a current browser w
 
 [main.go](main.go) compiles the game for WebAssembly and embeds it with the matching Go runtime, CSS and artwork. The only JavaScript is Go’s browser runtime and the short loader that starts it. The build also creates a local `runtime.js` so you can open [index.html](index.html) and reload it after CSS or artwork edits. Run `go run .` again after changing Go, dialogue or templates, and before sharing a new standalone version.
 
-The tests cover 663,552 combined paths through [Nora](../planning/patients/01-nora.md), [Eli](../planning/patients/02-eli.md), [Mina](../planning/patients/03-mina.md), [Dev](../planning/patients/04-dev.md) and [Luis](../planning/patients/05-luis.md). They check both bookings, the timing of the AI suggestions, all four voicemail versions, transcript visibility and save replay. Luis’s 18 paths combine three openings, two diagnoses and three outcomes. Run `go test ./game -run TestLuisDecisionBoundaries` to check the callback, source controls, hospital updates and reloads independently. For static checks run `go vet ./...` and `GOOS=js GOARCH=wasm go vet ./cmd/browser` from this directory.
+The tests cover 663,552 combined paths through [Nora](game/nora.json), [Eli](game/eli.json), [Mina](game/mina.json), [Dev](game/dev.json) and [Luis](game/luis.json). They check both bookings, the timing of the AI suggestions, all four voicemail versions, transcript visibility and save replay. Luis’s 18 paths combine three openings, two diagnoses and three outcomes. Run `go test ./game -run TestLuisDecisionBoundaries` to check the callback, source controls, hospital updates and reloads independently. For static checks run `go vet ./...` and `GOOS=js GOARCH=wasm go vet ./cmd/browser` from this directory.
 
 Every combined path builds a [review](game/review_test.go) and checks its findings against the completed visits. For a quick check of the Friday comparison, final habit, page navigation and saved reports, run `go test ./game -run 'TestReviewFindings|TestCompletedShift'`.
 

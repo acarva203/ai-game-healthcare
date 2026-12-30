@@ -1,5 +1,7 @@
 # Two-case reference fixture
 
+> **Archived prototype.** See the [archive index](../ARCHIVE.md) for this version and the [current game](../playable/README.md) for Second Opinion.
+
 All conditions and care pathways are fictional. The fixtures drive the playable care, policy, and narrative prototype. These **hand-calculated reference traces** are checked against the engine for care, time, resources, evidence, findings, audit collection, and full narrative paths in both fixtures.
 
 ## Lore variant

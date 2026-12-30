@@ -1,5 +1,7 @@
 # Nora · Monday morning
 
+> **Archived patient draft.** Read the [complete game script](../Second-Opinion-Complete-Script.docx) for the current dialogue, outcomes and review.
+
 *General hospital · Outpatient clinic · Monday, 8:15 a.m.*
 
 You are the clinician in this fictional consultation. Choose the words you want to say. Open the reply that matches each choice. Once you speak a line, it stands.

@@ -1,5 +1,7 @@
 # Mina · Tuesday morning
 
+> **Archived patient draft.** Read the [complete game script](../Second-Opinion-Complete-Script.docx) for the current dialogue, outcomes and review.
+
 *General hospital · Outpatient clinic · Tuesday, 10:40 a.m.*
 
 ## Before the door opens
