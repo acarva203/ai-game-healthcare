@@ -91,10 +91,30 @@ func (a *app) start() {
 	if resume {
 		a.reading = pos
 	}
-	a.render(shift.Step != game.Desk)
-	if resume {
+	a.showTitle(false)
+}
+
+func (a *app) showTitle(moveFocus bool) {
+	a.atTitle = true
+	document.Set("title", "Second Opinion")
+	for _, id := range []string{"reception", "room", "portal", "review"} {
+		query("#"+id).Set("hidden", true)
+	}
+	query("#landing").Set("hidden", false)
+	query(".continue-game").Set("disabled", a.sharing.State == "")
+	query("#announcement").Set("textContent", "Second Opinion main menu.")
+	window.Call("scrollTo", 0, 0)
+	if moveFocus {
+		focus(query(".start-game"))
+	}
+}
+
+func (a *app) enterShift() {
+	a.atTitle = false
+	a.render(true)
+	if a.reading.Step != "" {
 		a.restorePlace()
-		if pos.Paused && query(".pause").Truthy() {
+		if a.reading.Paused && query(".pause").Truthy() {
 			a.openPanel("pause", query(".pause"))
 		}
 	}
@@ -179,7 +199,7 @@ func (a *app) restorePlace() {
 }
 
 func (a *app) bookmark() {
-	if !query("#storage-note").Get("hidden").Bool() || a.panel == "recovery" || a.panel == "restart" {
+	if a.atTitle || !query("#storage-note").Get("hidden").Bool() || a.panel == "recovery" || a.panel == "restart" {
 		return
 	}
 	a.reading.Paused = a.panel == "pause"

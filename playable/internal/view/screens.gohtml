@@ -6,11 +6,30 @@
   {{template "currentLocation" .}}
   <p class="moment">{{moment .Step}}</p>
   <button data-action="dismiss" class="primary" autofocus>Resume visit</button>
+  <button data-action="menu" class="secondary">Main menu</button>
   <div id="share-preference" hidden>
     <h3>Anonymous results</h3>
     <div role="status">Your results will be shared when you close the last chart.</div>
     <button data-action="withdraw" class="secondary">Turn off sharing for this shift</button>
   </div>
+  {{template "preferences"}}
+</div>
+{{end}}
+
+{{define "settings"}}
+<header><h2 id="panel-title">Settings</h2><button data-action="dismiss" autofocus>Close</button></header>
+<div class="panel-body">{{template "preferences"}}</div>
+{{end}}
+
+{{define "exit"}}
+<header><h2 id="panel-title">Exit Second Opinion</h2><button data-action="dismiss">Close</button></header>
+<div class="panel-body">
+  <p>You can close this browser tab to exit the game.</p>
+  <button data-action="dismiss" class="primary" autofocus>Return to main menu</button>
+</div>
+{{end}}
+
+{{define "preferences"}}
   <fieldset>
     <legend>Text size</legend>
     <div class="segments">
@@ -29,7 +48,6 @@
   </fieldset>
   <h3>Controls</h3>
   <p>Use Tab to move and Enter or Space to select. Press a number to speak the matching line. Escape pauses or resumes the visit.</p>
-</div>
 {{end}}
 
 {{define "record"}}
@@ -96,19 +114,8 @@
 {{end}}
 
 {{define "tray"}}
-<div class="reception-label">
-  <span>General Hospital <span aria-hidden="true">/</span> Outpatient clinic</span>
-  <h1>{{.Patient.Day}} {{.Patient.Period}}</h1>
-</div>
-<div class="folder-position">
-  <button type="button" data-action="file" class="folder">
-    <span class="sheet">
-      <span class="file-name">{{.Patient.Name}}</span>
-      <span class="file-time">{{.Patient.Day}} · {{.Patient.Appointment}}</span>
-    </span>
-    <span class="file-cta">Open file {{template "arrow"}}</span>
-  </button>
-</div>
+<button type="button" data-action="file" class="art-button read-intake"
+        aria-label="Read intake for {{.Patient.Name}} · {{.Patient.Day}} {{.Patient.Period}} · {{.Patient.Appointment}}"></button>
 {{end}}
 
 {{define "overlay"}}

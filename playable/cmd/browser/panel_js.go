@@ -24,6 +24,8 @@ func (a *app) openPanel(name string, opener js.Value) {
 	panel.Set("innerHTML", view.HTML(name, a.shift))
 	if name == "pause" {
 		query("#share-preference").Set("hidden", a.sharing.State != optedIn)
+	}
+	if name == "pause" || name == "settings" {
 		fields := panel.Call("querySelectorAll", "input")
 		for i := 0; i < fields.Length(); i++ {
 			f := fields.Index(i)
@@ -56,12 +58,18 @@ func (a *app) panelAction(action string) {
 	switch action {
 	case "withdraw":
 		a.withdraw()
+	case "menu":
+		if a.panel == "pause" {
+			a.closePanel()
+			a.bookmark()
+			a.showTitle(true)
+		}
 	case "dismiss":
 		switch {
 		case a.panel == "recovery":
 			// Don't let Escape overwrite an unreadable record with the desk.
 			return
-		case a.panel == "restart" && a.shift.Step != game.Complete:
+		case a.panel == "restart" && !a.atTitle && a.shift.Step != game.Complete:
 			a.openPanel("recovery", js.Undefined())
 		default:
 			a.closePanel()
@@ -78,26 +86,25 @@ func (a *app) panelAction(action string) {
 		if a.panel != "restart" {
 			return
 		}
-		if a.shift.Step == game.Complete {
+		if a.shift.Step == game.Complete && !a.atTitle {
 			if !a.shift.Apply(game.Event{Action: "new", Time: time.Now().UnixMilli()}) {
 				return
 			}
 		} else {
-			// Recovery has no valid visit to replay.
 			a.shift = game.NewShift()
 		}
 		a.closePanel()
 		a.reading = bookmark{}
 		a.sharing = sharing{}
 		query("#saved").Set("textContent", "")
-		a.render(true)
+		a.enterShift()
 		a.save(false)
 	}
 }
 
 func (a *app) preference(event js.Value) {
 	field := event.Get("target")
-	if a.panel == "pause" && field.Get("checked").Truthy() {
+	if (a.panel == "pause" || a.panel == "settings") && field.Get("checked").Truthy() {
 		document.Get("documentElement").Get("dataset").Set(field.Get("name").String(), field.Get("value").String())
 		a.savePreferences()
 	}
