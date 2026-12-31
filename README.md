@@ -45,9 +45,9 @@ See the [archive](ARCHIVE.md) for earlier patient drafts, paper playtests, sampl
 
 Both choices give you all five visits and the same independent review. **Play without sharing** keeps your play data in the tab. If you opt in, you can still choose **Pause → Turn off sharing for this shift** before closing the last chart. Starting a new session asks again. Older saves stay local.
 
-After **Close chart** for Luis, a consenting shift sends one anonymous summary to the game team’s Supabase database. It contains response numbers, elapsed decision times, counts of evidence and AI explanation checks, the outcome and the review topic. A random code prevents duplicate submissions for that shift. The game sends no names, contact details, transcripts, precise timestamps or persistent player IDs. Hosting providers may keep technical logs such as IP addresses.
+When sharing is configured, **Close chart** for Luis sends one anonymous summary to the game team’s Google Sheet if the player opted in. It contains response numbers, elapsed decision times, counts of evidence and AI explanation checks, the outcome and the review topic. A random code prevents duplicate submissions for that shift. The game sends no names, contact details, transcripts, precise timestamps or persistent player IDs. Hosting providers may keep technical logs such as IP addresses.
 
-Sharing needs a connection. If the receipt is missing, continue to your review or choose **Retry sharing**. Clearing the tab won’t remove a result already sent. See the [Supabase guide](supabase/README.md) for fields, access controls and example queries.
+Sharing needs a connection. If the receipt is missing, continue to your review or choose **Retry sharing**. Clearing the tab won’t remove a result already sent. See the [Google Sheets guide](playable/google-sheets/README.md) for setup and result columns.
 
 ## Independent performance review
 

@@ -1,6 +1,6 @@
-# Anonymous results
+# Historical Supabase results
 
-The game stores one row in `public.second_opinion_results` for each completed shift that a player chooses to share. Use the Supabase **Table Editor** or **SQL Editor** with project administrator access. The browser never needs database administrator credentials.
+Earlier builds stored one row in `public.second_opinion_results` for each completed shift that a player chose to share. Current deployments use [Google Sheets](../playable/google-sheets/README.md). Use the Supabase **Table Editor** or **SQL Editor** with project administrator access. The browser never needs database administrator credentials.
 
 ## Consent and delivery
 
@@ -46,12 +46,3 @@ from public.second_opinion_results r
 cross join lateral jsonb_each(r.visits) v
 group by v.key order by v.key;
 ```
-
-## Setting up another project
-
-1. Apply [the migration](migrations/20261230195547_second_opinion_results.sql) once to a fresh Supabase project with the Data API available for `public`. The validation helper lives in the unexposed `second_opinion` schema. Leave that schema unexposed.
-2. Run [the SQL tests](tests/results.sql) in the SQL Editor. They exercise the anonymous role, all three outcomes, invalid fields, permissions and duplicate handling inside a transaction that rolls back.
-3. For a standalone build, change the public URL and `sb_publishable_` key on `#results-config` in [index.html](../playable/index.html), then run `go run .` from `playable/`. Clear both values to disable sharing. For a Vercel build, [the publish script](../playable/publish.sh) can override the bundled pair. Forks should change or clear the original settings before collecting their own results.
-4. Confirm the consent choices in a fresh tab. For a playtest without uploads, choose **Play without sharing**. Use a separate test database for automated submission tests.
-
-The two settings are [public client configuration](https://supabase.com/docs/guides/getting-started/api-keys). Row-level security and grants allow anonymous clients to insert valid summaries only. They cannot list, read, edit or delete results. No service-role or secret key goes into the page. The game sends no login or cookies. A public endpoint cannot verify that a person played the game or prevent a determined caller from submitting invented valid shifts. Count voluntary playthroughs. The data cannot establish the number of individual players.

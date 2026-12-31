@@ -14,7 +14,7 @@ type roundTrip func(*http.Request) (*http.Response, error)
 
 func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
-var testDestination = Destination{"https://abcdefghijklmnopqrst.supabase.co", "sb_publishable_example"}
+var testDestination = Destination{"https://game.example", strings.Repeat("a", 64)}
 
 func TestConsentBoundToOneProjectAndShift(t *testing.T) {
 	d := testDestination
@@ -23,13 +23,15 @@ func TestConsentBoundToOneProjectAndShift(t *testing.T) {
 		t.Fatal("invalid or repeated consent")
 	}
 	other := d
-	other.URL = "https://tsrqponmlkjihgfedcba.supabase.co"
+	other.ID = strings.Repeat("b", 64)
 	expired := c
 	expired.Version++
-	if other.Accepts(c) || d.Accepts(expired) {
+	legacy := c
+	legacy.Project = "https://abcdefghijklmnopqrst.supabase.co"
+	if other.Accepts(c) || d.Accepts(expired) || d.Accepts(legacy) {
 		t.Fatal("stale consent accepted")
 	}
-	for _, dest := range []Destination{{}, {d.URL, "sb_secret_example"}, {"http://localhost", d.Key}, {d.URL + ".invalid", d.Key}} {
+	for _, dest := range []Destination{{}, {d.Origin, "invalid"}, {"http://localhost", d.ID}, {d.Origin + "/extra", d.ID}} {
 		if dest.Enabled() || dest.OptIn() != (Consent{}) {
 			t.Fatal("invalid destination enabled")
 		}
@@ -50,11 +52,12 @@ func TestRequestAndReceipts(t *testing.T) {
 		body   string
 		ok     bool
 	}{
-		{201, "", true}, {409, `{"code":"23505"}`, true}, {409, `{"code":"23503"}`, false}, {401, "", false}, {200, "<html></html>", false}, {503, "", false},
+		{200, `{"submission_id":"` + c.ID + `"}`, true}, {200, `{"submission_id":"other"}`, false},
+		{200, "<html></html>", false}, {409, "", false}, {503, "", false},
 	} {
 		http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
-			if r.Method != "POST" || r.URL.String() != d.URL+"/rest/v1/second_opinion_results" ||
-				r.Header.Get("apikey") != d.Key || r.Header.Get("Prefer") != "return=minimal" ||
+			if r.Method != "POST" || r.URL.String() != d.Origin+"/api/results" ||
+				r.Header.Get("X-Results-Destination") != d.ID || r.Header.Get("Content-Type") != "application/json" ||
 				r.Header.Get("Authorization") != "" || r.Header.Get("Cookie") != "" {
 				t.Error("invalid request")
 			}

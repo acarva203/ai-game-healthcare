@@ -1,4 +1,4 @@
-// Package results sends a single, consented summary to the Supabase Data API.
+// Package results sends a single, consented summary to the game's results endpoint.
 // All gameplay, progress and review generation work without this package.
 package results
 
@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"regexp"
 	"runtime"
 	"time"
@@ -19,17 +20,18 @@ import (
 const Version = 1
 
 var (
-	projectURL  = regexp.MustCompile(`^https://[a-z0-9]{20}\.supabase\.co$`)
-	publishable = regexp.MustCompile(`^sb_publishable_[a-zA-Z0-9_-]+$`)
-	uuid        = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
+	destinationID = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	uuid          = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 )
 
 type Destination struct {
-	URL, Key string
+	Origin, ID string
 }
 
 func (d Destination) Enabled() bool {
-	return projectURL.MatchString(d.URL) && publishable.MatchString(d.Key)
+	origin, err := url.Parse(d.Origin)
+	return err == nil && origin.Scheme == "https" && origin.Hostname() != "" &&
+		d.Origin == "https://"+origin.Host && destinationID.MatchString(d.ID)
 }
 
 type Consent struct {
@@ -46,14 +48,14 @@ func (d Destination) OptIn() Consent {
 	rand.Read(b[:])
 	b[6] = b[6]&0x0f | 0x40
 	b[8] = b[8]&0x3f | 0x80
-	return Consent{Project: d.URL, ID: fmt.Sprintf("%x-%x-%x-%x-%x", b[:4], b[4:6], b[6:8], b[8:10], b[10:]), Version: Version}
+	return Consent{Project: "sheets:" + d.ID, ID: fmt.Sprintf("%x-%x-%x-%x-%x", b[:4], b[4:6], b[6:8], b[8:10], b[10:]), Version: Version}
 }
 
 func (d Destination) Accepts(c Consent) bool {
-	return d.Enabled() && c.Project == d.URL && c.Version == Version && uuid.MatchString(c.ID)
+	return d.Enabled() && c.Project == "sheets:"+d.ID && c.Version == Version && uuid.MatchString(c.ID)
 }
 
-// The primary key makes an explicit retry safe even when the first receipt
+// The submission ID makes an explicit retry safe even when the first receipt
 // was lost. A key is scoped to one shift and never reused for a new player.
 func (d Destination) Submit(c Consent, summary *game.Results) error {
 	if !d.Accepts(c) || summary == nil {
@@ -67,31 +69,30 @@ func (d Destination) Submit(c Consent, summary *game.Results) error {
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequest(http.MethodPost, d.URL+"/rest/v1/second_opinion_results", bytes.NewReader(data))
+	req, err := http.NewRequest(http.MethodPost, d.Origin+"/api/results", bytes.NewReader(data))
 	if err != nil {
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("apikey", d.Key)
-	req.Header.Set("Prefer", "return=minimal")
+	req.Header.Set("X-Results-Destination", d.ID)
 	if runtime.GOOS == "js" {
 		req.Header.Set("js.fetch:credentials", "omit")
 		req.Header.Set("js.fetch:redirect", "error")
 	}
-	client := &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	client := &http.Client{Timeout: 22 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	res, err := client.Do(req)
 	if err != nil {
 		return err
 	}
 	defer res.Body.Close()
-	if res.StatusCode == http.StatusCreated {
-		return nil
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("results upload returned HTTP %d", res.StatusCode)
 	}
-	if res.StatusCode == http.StatusConflict {
-		var failure struct{ Code string }
-		if json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&failure) == nil && failure.Code == "23505" {
-			return nil
-		}
+	var receipt struct {
+		SubmissionID string `json:"submission_id"`
 	}
-	return fmt.Errorf("results upload returned HTTP %d", res.StatusCode)
+	if err := json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&receipt); err != nil || receipt.SubmissionID != c.ID {
+		return fmt.Errorf("results upload returned an invalid receipt")
+	}
+	return nil
 }

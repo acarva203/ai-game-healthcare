@@ -3,6 +3,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"secondopinion/game"
@@ -10,7 +11,7 @@ import (
 )
 
 func TestConsentRestoreAndLegacyPrivacy(t *testing.T) {
-	dest := results.Destination{URL: "https://abcdefghijklmnopqrst.supabase.co", Key: "sb_publishable_example"}
+	dest := results.Destination{Origin: "https://game.example", ID: strings.Repeat("a", 64)}
 	a := app{destination: dest, shift: game.NewShift()}
 	if _, err := a.restoreSession([]byte("[]")); err != nil || a.sharing.State != "" {
 		t.Fatal("new shift skipped consent")
@@ -40,7 +41,7 @@ func TestConsentRestoreAndLegacyPrivacy(t *testing.T) {
 }
 
 func TestUploadStateOnReload(t *testing.T) {
-	d := results.Destination{URL: "https://abcdefghijklmnopqrst.supabase.co", Key: "sb_publishable_example"}
+	d := results.Destination{Origin: "https://game.example", ID: strings.Repeat("a", 64)}
 	a := app{destination: d, shift: game.NewShift()}
 	for a.shift.Step != game.Complete {
 		e := game.Event{Time: 1, Action: string(a.shift.Next())}

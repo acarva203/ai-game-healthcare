@@ -215,7 +215,9 @@ func (a *app) keydown(event js.Value) {
 
 func main() {
 	config := query("#results-config").Get("dataset")
-	a := &app{shift: game.NewShift(), destination: results.Destination{URL: config.Get("url").String(), Key: config.Get("key").String()}}
+	a := &app{shift: game.NewShift(), destination: results.Destination{
+		Origin: window.Get("location").Get("origin").String(), ID: config.Get("destinationId").String(),
+	}}
 	window.Get("history").Set("scrollRestoration", "manual")
 	root := query("#game")
 	on(root, "pointermove", func(event js.Value) {

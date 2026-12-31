@@ -29,7 +29,7 @@ func TestClinicianScreens(t *testing.T) {
 		}
 		return page
 	}
-	consent := show("consent", "Play without sharing", "Share and play", "close the last chart", "Supabase")
+	consent := show("consent", "Play without sharing", "Share and play", "close the last chart", "Google Sheet")
 	for _, hidden := range []string{"Nora", "AI", "autofocus", `class="next"`, `data-action="file"`} {
 		if strings.Contains(consent, hidden) {
 			t.Fatalf("unexpected %q on consent screen", hidden)

@@ -22,4 +22,4 @@ The separate Northbank build remains in the local archive.
 
 ## Current work
 
-The [playable game](playable/README.md), [dialogue and review logic](playable/game/) and [results setup](supabase/README.md) remain active.
+The [playable game](playable/README.md), [dialogue and review logic](playable/game/) and [results setup](playable/google-sheets/README.md) remain active.
