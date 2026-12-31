@@ -6,7 +6,7 @@ For a read-through, download the [complete Word script](../planning/Second-Opini
 
 ## Play
 
-Before Nora, choose **Play without sharing** or **Share and play**. On Monday, meet Nora at 8:15 a.m. and Eli at 2:20 p.m. Both patients speak before the AI appears. After Eli receives his booking card, **Next file** brings you to Tuesday’s appointment with Mina. The suggestions and explanations are scripted for these fictional consultations.
+Choose **Start**, then **Play without sharing** or **Share and play**. On the desk, select **Read** to open the patient intake. Use **Continue** on the main menu to return to a shift saved in this tab. On Monday, meet Nora at 8:15 a.m. and Eli at 2:20 p.m. Both patients speak before the AI appears. After Eli receives his booking card, **Next file** brings you to Tuesday’s appointment with Mina. The suggestions and explanations are scripted for these fictional consultations.
 
 - Use a mouse, touch, or **Tab** and **Enter**. Press **1**, **2** or **3** to speak a numbered line. **Escape** puts the file back before the consultation.
 - In the room or chart, choose **Pause** or press **Escape**. You can adjust text size or reduce motion. **Resume visit** returns to the same decision. You can also press **Escape** to resume.
@@ -81,7 +81,7 @@ The game can resume earlier saves in the same tab at the same address. If you fi
 
 ### Artwork and credits
 
-The [reception desk](assets/desk.jpg) comes from the original Second Opinion Figma storyboard. The [exam room](assets/exam-room.png) is an AI-assisted adaptation of the consultation illustration with its original character removed.
+The [main menu](assets/landing.png) and [reception desk](assets/desk.png) use the supplied Second Opinion artwork. The [exam room](assets/exam-room.png) is an AI-assisted adaptation of the consultation illustration with its original character removed.
 
 The fictional patients use temporary [Pexels stock photographs](https://www.pexels.com/license/). The models are unrelated to the cases.
 

@@ -16,10 +16,18 @@
     <button type="button" data-action="save">Try saving again</button>
   </div>
   <main id="game" aria-label="Second Opinion">
-    <section id="reception" class="screen">
-      <div class="desk">
-        <img class="art" alt="" src="assets/desk.jpg" draggable="false">
-        <div class="monitor-title" aria-hidden="true">SecondOpinion MD</div>
+    <section id="landing" class="screen" aria-label="Main menu">
+      <div class="art-frame title-art">
+        <img class="art" alt="Second Opinion" src="assets/landing.png" width="1536" height="864" draggable="false">
+        <button class="art-button start-game" type="button" data-action="start" aria-label="Start"></button>
+        <button class="art-button settings" type="button" data-action="settings" aria-label="Settings"></button>
+        <button class="art-button exit-game" type="button" data-action="exit" aria-label="Exit"></button>
+        <button class="art-button continue-game" type="button" data-action="continue" aria-label="Continue saved shift" disabled></button>
+      </div>
+    </section>
+    <section id="reception" class="screen" aria-label="Reception desk" hidden>
+      <div class="art-frame desk">
+        <img class="art" alt="" src="assets/desk.png" width="1444" height="812" draggable="false">
         <div id="tray"></div>
       </div>
       <div id="overlay" hidden></div>

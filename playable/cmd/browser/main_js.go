@@ -23,6 +23,7 @@ type app struct {
 	destination results.Destination
 	sharing     sharing
 	lastTap     tap
+	atTitle     bool
 	panel       string
 	returnFocus js.Value
 	reading     bookmark
@@ -88,6 +89,23 @@ func (a *app) activate(button js.Value) {
 	if a.panel != "" {
 		if button.Call("closest", "#panel").Truthy() {
 			a.panelAction(e.Action)
+		}
+		return
+	}
+	if a.atTitle && e.Action != "save" {
+		switch e.Action {
+		case "start":
+			if a.sharing.State != "" {
+				a.openPanel("restart", button)
+			} else {
+				a.enterShift()
+			}
+		case "continue":
+			if a.sharing.State != "" {
+				a.enterShift()
+			}
+		case "settings", "exit":
+			a.openPanel(e.Action, button)
 		}
 		return
 	}
@@ -181,7 +199,7 @@ func (a *app) keydown(event js.Value) {
 		if event.Get("target").Call("closest", "#review, button, a, summary, [tabindex='0']").Truthy() {
 			return // keep native keyboard activation for focused controls
 		}
-		selector = ".next, .folder"
+		selector = ".next, .read-intake"
 	default:
 		return
 	}
@@ -331,7 +349,7 @@ func (a *app) render(moveFocus bool) {
 	// Keep the illustrated scenes loaded. Clear the controls on the
 	// previous screen so they cannot receive focus or trigger an old action.
 	query("#game").Get("classList").Call("remove", "pointing")
-	for _, id := range []string{"reception", "room", "portal", "review"} {
+	for _, id := range []string{"landing", "reception", "room", "portal", "review"} {
 		query("#"+id).Set("hidden", id != name)
 	}
 	screen := query("#" + name)
@@ -380,7 +398,7 @@ func (a *app) render(moveFocus bool) {
 	screen.Set("scrollTop", 0)
 	if moveFocus {
 		// Move focus to the group, never to a suggested response.
-		target := screen.Call("querySelector", ".decision, #dialogue, .slip, .folder, .message, .report h1")
+		target := screen.Call("querySelector", ".decision, #dialogue, .slip, .read-intake, .message, .report h1")
 		if v.Step == game.Intake || v.Step == game.Callback {
 			target = query("#evidence")
 		} else if v.Step == game.Preview {

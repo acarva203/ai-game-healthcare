@@ -35,7 +35,7 @@ func TestClinicianScreens(t *testing.T) {
 			t.Fatalf("unexpected %q on consent screen", hidden)
 		}
 	}
-	show("tray", "Nora", "Open file")
+	show("tray", "Nora", "Read intake")
 	act("file", nil)
 	if file := show("overlay", "Put file back", "See patient"); strings.Contains(file, "AI") {
 		t.Fatal("appointment mentioned AI before the patient spoke")
