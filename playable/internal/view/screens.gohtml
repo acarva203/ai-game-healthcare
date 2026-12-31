@@ -284,7 +284,7 @@
 
 {{define "topline"}}
     <div class="topline">
-      <h1>SecondOpinion MD</h1><span class="week">Week 1 · {{if eq .Step "voicemail"}}{{.Patient.VoicemailDay}}{{else if eq .Step "handover"}}{{sceneTime .Visit}}{{else}}{{.Patient.Day}}{{end}}</span>
+      <h1><span class="chart-brand">SecondOpinion MD</span><span class="chart-title">Patient chart</span></h1><span class="week">Week 1 · {{if eq .Step "voicemail"}}{{.Patient.VoicemailDay}}{{else if eq .Step "handover"}}{{sceneTime .Visit}}{{else}}{{.Patient.Day}}{{end}}</span>
       {{template "currentLocation" .}}
       <span class="account">Clinician <b>C</b></span>
       {{template "pauseButton"}}
