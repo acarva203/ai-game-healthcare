@@ -18,7 +18,7 @@ Choose **Start**, then **Play without sharing** or **Share and play**. On the de
 - Read the hospital update and choose **Continue to follow-up**. Hear Luis’s final words, then choose **Close chart** and **Read your review**.
 - **Saved in this tab** means you can reload the same tab. If the browser blocks saving, keep the tab open and use **Try saving again**. If a record is unreadable, **Try again** leaves it intact. Starting over requires confirmation.
 
-Each visit keeps spoken choices, the conversation heard so far and the active chart tab and explanations in the local save. Only **Share and play** enables a single [anonymous summary](../supabase/README.md) when Luis’s chart closes. Choose **Pause → Turn off sharing for this shift** any time before that. On a failed upload you can still read the review and retry manually. Older saves always stay local.
+Each visit keeps spoken choices, the conversation heard so far and the active chart tab and explanations in the local save. On a hosted deployment with sharing configured, **Share and play** enables a single [anonymous summary](google-sheets/README.md) when Luis’s chart closes. Choose **Pause → Turn off sharing for this shift** any time before that. On a failed upload you can still read the review and retry manually. Older saves always stay local.
 
 ## Independent performance review
 
@@ -58,7 +58,7 @@ GOOS=js GOARCH=wasm go test -exec="$(go env GOROOT)/lib/wasm/go_js_wasm_exec" ./
 
 Use the repository root or `playable/` as the project root. The corresponding [root configuration](../vercel.json) or [game configuration](vercel.json) sets the framework to **Other** and runs [publish.sh](publish.sh). It copies the checked-in standalone game to `public/index.html`. Run `go run .` from `playable/` and commit the rebuilt HTML whenever the game changes. The build tool in `main.go` must run during development. Deploying it as a Go server can fail at request time because it expects a local compiler.
 
-From the repository root, run `sh playable/publish.sh` to reproduce the static output. The bundle includes the public Supabase settings. To direct a deployment to another database, first follow the [database setup](../supabase/README.md), then supply both `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` at build time. Never put a service role or secret key in a player-facing file.
+From the repository root, run `sh playable/publish.sh` to reproduce the static output. To enable collection on a hosted deployment, follow the [Google Sheets setup](google-sheets/README.md) and set `RESULTS_SCRIPT_URL` and `RESULTS_SCRIPT_SECRET` in Vercel. The browser submits to `/api/results` on the game’s own site. Only a destination identifier goes into the HTML.
 
 Check the branch preview at `/` before promoting it. A preview promotion leaves Git history unchanged. Keep the configuration and rebuilt HTML in the production branch for future automatic deploys.
 
@@ -75,7 +75,7 @@ Check the branch preview at `/` before promoting it. A preview promotion leaves 
 | Pause, reading preferences and restart confirmation | [cmd/browser/panel_js.go](cmd/browser/panel_js.go) |
 | Session storage, reading position and recovery | [cmd/browser/session_js.go](cmd/browser/session_js.go) |
 | Consent, withdrawal, status and retries | [cmd/browser/sharing_js.go](cmd/browser/sharing_js.go) |
-| Shared summary and Supabase request | [game/results.go](game/results.go) and [internal/results/results.go](internal/results/results.go) |
+| Shared summary and upload | [game/results.go](game/results.go), [internal/results/results.go](internal/results/results.go) and [Google Sheets integration](google-sheets/) |
 
 The game can resume earlier saves in the same tab at the same address. If you finished an earlier build after Nora, Eli, Mina or Dev, the next patient’s file will be waiting on the desk. An earlier save that ended after Luis opens at **Read your review**. A reload during the review restores the current page, reading position and expanded quotes when storage is available.
 
