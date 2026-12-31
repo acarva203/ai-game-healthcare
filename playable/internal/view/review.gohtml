@@ -2,13 +2,15 @@
 {{if or (eq .DisplayStep "review") (eq .DisplayStep "timeline")}}
   {{$first := eq .DisplayStep "review"}}
   <article class="report">
-    <header class="report-header">
+    <header class="topline report-header">
       <strong>Independent performance review</strong>
       <span>Page {{if $first}}1{{else}}2{{end}} of 2</span>
     </header>
-    {{with .Review}}
-      {{if $first}}{{template "overview" .}}{{else}}{{template "timeline" .}}{{end}}
-    {{end}}
+    <div class="report-body">
+      {{with .Review}}
+        {{if $first}}{{template "overview" .}}{{else}}{{template "timeline" .}}{{end}}
+      {{end}}
+    </div>
     <footer>
       {{if $first}}
         <button type="button" class="secondary" data-action="record" aria-haspopup="dialog">Read transcripts</button>
